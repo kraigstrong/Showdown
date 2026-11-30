@@ -685,7 +685,7 @@ export const SAVED_TEAMS: SavedTeam[] = [
       { slot: '3B', cardId: '2001-BS-178' }, // 2001 Mike Lowell
       { slot: 'LF', cardId: '2001-BS-122' }, // 2001 Michael Tucker
       { slot: 'C', cardId: '2001-BS-80' }, // 2001 Joe Girardi
-      { slot: '2B', cardId: '2000-BS-88' }, // 2000 Mickey Morandini (base set, CHC, standing in for the custom card on the list)
+      { slot: '2B', cardId: '1995-CU-moranmi01' }, // 1995 Mickey Morandini (custom card)
     ],
     rotation: [
       '2001-BS-406', // 2001 Darryl Kile
@@ -789,11 +789,11 @@ export const SAVED_TEAMS: SavedTeam[] = [
       { slot: 'SS', cardId: '1989-CU-dunstsh01' }, // 1989 Shawon Dunston
     ],
     rotation: [
-      '1993-CU-mcdonbe01', // 1993 Ben McDonald (season a guess)
-      '1993-CU-averyst01', // 1993 Steve Avery (season a guess)
-      '1995-CU-langsma01', // 1995 Mark Langston (season a guess)
+      '1993-CU-mcdonbe01', // 1993 Ben McDonald
+      '1993-CU-averyst01', // 1993 Steve Avery
+      '1993-CU-langsma01', // 1993 Mark Langston
       '1992-CU-mcdowja01', // 1992 Jack McDowell
-      '1988-CU-smilejo01', // 1988 John Smiley (season a guess)
+      '1988-CU-smilejo01', // 1988 John Smiley
     ],
     bullpen: [
       '1994-CU-ayalabo01', // 1994 Bobby Ayala

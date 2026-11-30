@@ -556,7 +556,7 @@ describe('saved teams', () => {
       paratroopers: [
         [
           'CF 2000 Peter Bergeron', 'SS 2001 Ricky Gutierrez', 'DH 2000 Cliff Floyd', '1B 2000 Eric Karros', 'RF 2001 Jay Buhner',
-          '3B 2001 Mike Lowell', 'LF 2001 Michael Tucker', 'C 2001 Joe Girardi', '2B 2000 Mickey Morandini',
+          '3B 2001 Mike Lowell', 'LF 2001 Michael Tucker', 'C 2001 Joe Girardi', '2B 1995 Mickey Morandini',
         ],
         [
           '2001 Darryl Kile', '2001 Paul Abbott', '2002 Randy Wolf', '2001 James Baldwin', '2001 Robert Person', '2001 Lou Pote',
@@ -602,7 +602,7 @@ describe('saved teams', () => {
       'RF 1996 Geronimo Berroa', 'DH 1993 Carlos Baerga', 'C 1993 Kirt Manwaring', 'SS 1989 Shawon Dunston',
     ]);
     expect([...draft.rotation, ...draft.bullpen, ...draft.bench].map(label)).toEqual([
-      '1993 Ben McDonald', '1993 Steve Avery', '1995 Mark Langston', '1992 Jack McDowell', '1988 John Smiley',
+      '1993 Ben McDonald', '1993 Steve Avery', '1993 Mark Langston', '1992 Jack McDowell', '1988 John Smiley',
       '1994 Bobby Ayala', '1994 Kent Mercker', '1995 Paul Assenmacher', '1995 Heathcliff Slocumb', '1991 Dennis Eckersley',
       '1996 Todd Worrell',
     ]);
@@ -619,7 +619,7 @@ describe('saved teams', () => {
   it('keeps custom cards out of the building pool', () => {
     const pool = new Set(ALL_CARDS.map((c) => c.id));
     const used = new Set(SAVED_TEAMS.flatMap((team) => draftCardIds(savedTeamDraft(team))));
-    expect(CUSTOM_CARDS).toHaveLength(20);
+    expect(CUSTOM_CARDS).toHaveLength(21);
     for (const card of CUSTOM_CARDS) {
       expect(card.year, card.id).toBeLessThan(2000);
       expect(card.set, card.id).toBe('CU');
