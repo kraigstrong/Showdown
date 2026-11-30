@@ -46,17 +46,17 @@
   },
   {
     "name": "Ben McDonald", "playerId": "mcdonbe01", "year": 1993, "team": "BAL", "points": 520, "hand": "R",
-    "control": 3, "ip": 6, "role": "Starter", "note": "Season too small to read in the photo; 1993 is a guess.",
+    "control": 3, "ip": 6, "role": "Starter",
     "chart": { "PU": "1-3", "SO": "4-7", "GB": "8-14", "FB": "15-17", "BB": "18", "1B": "19-20" }
   },
   {
     "name": "Steve Avery", "playerId": "averyst01", "year": 1993, "team": "ATL", "points": 490, "hand": "L",
-    "control": 3, "ip": 6, "role": "Starter", "note": "Season too small to read in the photo; 1993 is a guess.",
+    "control": 3, "ip": 6, "role": "Starter",
     "chart": { "PU": "1-3", "SO": "4-7", "GB": "8-14", "FB": "15-17", "1B": "18-20" }
   },
   {
-    "name": "Mark Langston", "playerId": "langsma01", "year": 1995, "team": "ANA", "points": 500, "hand": "L",
-    "control": 3, "ip": 7, "role": "Starter", "note": "California Angels; season too small to read in the photo, 1995 is a guess.",
+    "name": "Mark Langston", "playerId": "langsma01", "year": 1993, "team": "ANA", "points": 500, "hand": "L",
+    "control": 3, "ip": 7, "role": "Starter", "note": "California Angels; ANA gives the Angels' colors.",
     "chart": { "PU": "1-3", "SO": "4-7", "GB": "8-13", "FB": "14-17", "BB": "18", "1B": "19", "2B": "20" }
   },
   {
@@ -66,7 +66,7 @@
   },
   {
     "name": "John Smiley", "playerId": "smilejo01", "year": 1988, "team": "PIT", "points": 470, "hand": "L",
-    "control": 2, "ip": 6, "role": "Starter", "note": "Season too small to read in the photo; 1988 is a guess.",
+    "control": 2, "ip": 6, "role": "Starter",
     "chart": { "PU": "1-5", "SO": "6-9", "GB": "10-16", "FB": "17-18", "1B": "19-20" }
   },
   {
@@ -98,5 +98,10 @@
     "name": "Todd Worrell", "playerId": "worreto01", "year": 1996, "team": "LAD", "points": 280, "hand": "R",
     "control": 4, "ip": 1, "role": "Closer",
     "chart": { "PU": "1-4", "SO": "5-10", "GB": "11-15", "FB": "16-17", "BB": "18", "1B": "19-20" }
+  },
+  {
+    "name": "Mickey Morandini", "playerId": "moranmi01", "year": 1995, "team": "PHI", "points": 220, "hand": "L",
+    "onBase": 8, "speed": "B", "positions": [{ "pos": "2B", "fielding": 3 }],
+    "chart": { "GB": "1-3", "BB": "4-7", "1B": "8-15", "1B+": "16", "2B": "17-19", "3B": "20" }
   }
 ]
