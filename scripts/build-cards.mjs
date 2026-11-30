@@ -1,6 +1,7 @@
 // Turns the raw card snapshot into the card list the game ships with.
 // Scope is the regular 2000 and 2001 sets, plus the later cards our saved
-// teams use. Run with: npm run cards
+// teams use, plus custom cards for players from before 2000.
+// Run with: npm run cards
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const YEARS = new Set(['2000', '2001']);
@@ -112,7 +113,7 @@ const OTHER_YEAR_CARDS = new Set([
   '2002-BS-284', // Shawn Estes (base set, SFG)
   '2002-BS-319', // Bud Smith
   '2002-PR-92', // John Franco (Pennant Run Super Season)
-  '2002-TD-118', // Roy Halladay (Trading Deadline; no base-set card)
+  '2002-PR-42', // Roy Halladay (Pennant Run; there's no base-set card)
   '2003-PR-84', // Gil Meche (Pennant Run)
   '2004-PR-53', // Kenny Rogers (Pennant Run, All-Star edition)
   // Upper Deckers
@@ -144,6 +145,14 @@ const OTHER_YEAR_CARDS = new Set([
   '2003-PR-32', // Joe Beimel (Pennant Run)
   '2003-PR-40', // Francisco Cordero (Pennant Run)
   '2003-PR-47', // D.J. Carrasco (Pennant Run)
+  // Paratroopers
+  '2002-BS-261', // Randy Wolf
+  '2003-PR-8', // Lance Carter (Pennant Run)
+  // Trout Bums
+  '2003-BS-56', // Derek Lowe
+  '2005-BS-101', // C.C. Sabathia
+  // Fireworks
+  '2002-PR-26', // Josh Fogg (Pennant Run)
 ]);
 const CHART_COLUMNS = ['PU', 'SO', 'GB', 'FB', 'BB', '1B', '1B+', '2B', '3B', 'HR'];
 const ROLES = { STARTER: 'Starter', RELIEVER: 'Reliever', CLOSER: 'Closer' };
@@ -270,6 +279,52 @@ const otherYears = rows.filter((row) => OTHER_YEAR_CARDS.has(cardId(row))).map(t
 const missing = [...OTHER_YEAR_CARDS].filter((id) => !otherYears.some((card) => card.id === id));
 if (missing.length > 0) throw new Error(`Not in the snapshot: ${missing.join(', ')}`);
 
+// Custom cards, printed for players from before 2000 and entered with each chart
+// range exactly as the card prints it. Only saved teams use them.
+const SPEED_LETTERS = { A: 20, B: 15, C: 10 };
+const HITTER_FIELDS = ['onBase', 'speed', 'positions'];
+const PITCHER_FIELDS = ['control', 'ip', 'role'];
+const CUSTOM_FIELDS = ['name', 'playerId', 'year', 'team', 'points', 'hand', 'chart', 'note'];
+
+function customCard(entry) {
+  const id = `${entry.year}-CU-${entry.playerId}`;
+  const kind = 'onBase' in entry ? 'hitter' : 'pitcher';
+  const allowed = new Set([...CUSTOM_FIELDS, ...(kind === 'hitter' ? HITTER_FIELDS : PITCHER_FIELDS)]);
+  const unknown = Object.keys(entry).filter((key) => !allowed.has(key));
+  if (unknown.length > 0) throw new Error(`${id}: unknown fields ${unknown.join(', ')}`);
+  // The game reads 2000 charts with strikeouts above pop-ups; these print pop-ups first.
+  if (!Number.isInteger(entry.year) || entry.year >= 2000) throw new Error(`${id}: custom cards are for seasons before 2000`);
+  if (!['L', 'R', 'S'].includes(entry.hand)) throw new Error(`${id}: hand is ${entry.hand}`);
+
+  // The ranges have to run 1 to 20 in the order the card prints them, with no gaps.
+  const unknownResults = Object.keys(entry.chart).filter((result) => !CHART_COLUMNS.includes(result));
+  if (unknownResults.length > 0) throw new Error(`${id}: unknown chart results ${unknownResults.join(', ')}`);
+  const chart = {};
+  let next = 1;
+  for (const column of CHART_COLUMNS) {
+    const range = entry.chart[column];
+    if (range === undefined) continue;
+    const [from, to = from] = String(range).split('-').map(Number);
+    if (from !== next || !(to >= from)) throw new Error(`${id}: ${column} is ${range}, expected it to start at ${next}`);
+    chart[column] = to - from + 1;
+    next = to + 1;
+  }
+  if (next !== 21) throw new Error(`${id}: chart ends at ${next - 1}, expected 20`);
+
+  const base = { id, playerId: entry.playerId, name: entry.name, year: entry.year, set: 'CU', number: 0, team: entry.team, points: entry.points, hand: entry.hand, foil: false, chart };
+  if (kind === 'pitcher') {
+    if (!Object.values(ROLES).includes(entry.role)) throw new Error(`${id}: role is ${entry.role}`);
+    return { ...base, kind, control: entry.control, ip: entry.ip, role: entry.role };
+  }
+  const speed = SPEED_LETTERS[entry.speed];
+  if (!speed) throw new Error(`${id}: speed is ${entry.speed}, expected A, B or C`);
+  return { ...base, kind, onBase: Math.min(entry.onBase, MAX_ON_BASE), speed, positions: entry.positions };
+}
+
+const customCards = JSON.parse(readFileSync('raw_data/custom_cards.json', 'utf8')).map(customCard);
+const customIds = customCards.map((card) => card.id);
+if (new Set(customIds).size !== customIds.length) throw new Error('Two custom cards share an id');
+
 for (const card of cards) {
   FIXES[card.id]?.(card);
   // The sheet misspells him and drops the apostrophe.
@@ -280,4 +335,7 @@ const byNumber = (a, b) => a.year - b.year || a.set.localeCompare(b.set) || a.nu
 const asJson = (list) => `[\n${list.map((c) => JSON.stringify(c)).join(',\n')}\n]\n`;
 writeFileSync('src/data/cards.json', asJson(cards.sort(byNumber)));
 writeFileSync('src/data/other-years.json', asJson(otherYears.sort(byNumber)));
-console.log(`Wrote ${cards.length} cards to src/data/cards.json and ${otherYears.length} to src/data/other-years.json`);
+writeFileSync('src/data/custom-cards.json', asJson(customCards));
+console.log(
+  `Wrote ${cards.length} cards to src/data/cards.json, ${otherYears.length} to src/data/other-years.json and ${customCards.length} to src/data/custom-cards.json`,
+);

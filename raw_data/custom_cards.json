@@ -1,0 +1,102 @@
+[
+  {
+    "name": "Jim Eisenreich", "playerId": "eisenji01", "year": 1995, "team": "PHI", "points": 340, "hand": "L",
+    "onBase": 9, "speed": "B", "positions": [{ "pos": "LF/RF", "fielding": 1 }],
+    "chart": { "GB": "1-4", "BB": "5-7", "1B": "8-15", "1B+": "16", "2B": "17-18", "HR": "19-20" }
+  },
+  {
+    "name": "Ryne Sandberg", "playerId": "sandbry01", "year": 1992, "team": "CHC", "points": 460, "hand": "R",
+    "onBase": 9, "speed": "A", "positions": [{ "pos": "2B", "fielding": 4 }],
+    "chart": { "GB": "1-3", "BB": "4-7", "1B": "8-14", "1B+": "15", "2B": "16-17", "3B": "18", "HR": "19-20" }
+  },
+  {
+    "name": "Kirby Puckett", "playerId": "puckeki01", "year": 1995, "team": "MIN", "points": 370, "hand": "R",
+    "onBase": 9, "speed": "B", "positions": [{ "pos": "LF/RF", "fielding": 1 }],
+    "chart": { "SO": "1", "FB": "2-3", "BB": "4-7", "1B": "8-15", "2B": "16-18", "HR": "19-20" }
+  },
+  {
+    "name": "Bobby Bonilla", "playerId": "bonilbo01", "year": 1994, "team": "NYM", "points": 350, "hand": "S",
+    "onBase": 9, "speed": "C", "positions": [{ "pos": "3B", "fielding": 2 }],
+    "chart": { "SO": "1-3", "FB": "4", "BB": "5-9", "1B": "10-15", "2B": "16-17", "HR": "18-20" }
+  },
+  {
+    "name": "Cecil Fielder", "playerId": "fieldce01", "year": 1992, "team": "DET", "points": 260, "hand": "R",
+    "onBase": 8, "speed": "C", "positions": [{ "pos": "1B", "fielding": 0 }],
+    "chart": { "SO": "1-3", "FB": "4", "BB": "5-9", "1B": "10-15", "2B": "16", "HR": "17-20" }
+  },
+  {
+    "name": "Geronimo Berroa", "playerId": "berroge01", "year": 1996, "team": "OAK", "points": 310, "hand": "R",
+    "onBase": 8, "speed": "C", "positions": [{ "pos": "LF/RF", "fielding": 1 }],
+    "chart": { "SO": "1-3", "FB": "4", "BB": "5-7", "1B": "8-14", "2B": "15-16", "HR": "17-20" }
+  },
+  {
+    "name": "Carlos Baerga", "playerId": "baergca01", "year": 1993, "team": "CLE", "points": 330, "hand": "S",
+    "onBase": 8, "speed": "B", "positions": [{ "pos": "2B", "fielding": 3 }],
+    "chart": { "GB": "1-3", "BB": "4", "1B": "5-15", "1B+": "16", "2B": "17", "3B": "18", "HR": "19-20" }
+  },
+  {
+    "name": "Kirt Manwaring", "playerId": "manwaki01", "year": 1993, "team": "SFG", "points": 180, "hand": "R",
+    "onBase": 8, "speed": "C", "positions": [{ "pos": "C", "fielding": 10 }],
+    "chart": { "SO": "1-2", "GB": "3", "BB": "4-7", "1B": "8-19", "2B": "20" }
+  },
+  {
+    "name": "Shawon Dunston", "playerId": "dunstsh01", "year": 1989, "team": "CHC", "points": 250, "hand": "R",
+    "onBase": 8, "speed": "A", "positions": [{ "pos": "SS", "fielding": 2 }],
+    "chart": { "SO": "1-2", "GB": "3-4", "FB": "5", "BB": "6", "1B": "7-14", "1B+": "15-16", "2B": "17-18", "3B": "19", "HR": "20" }
+  },
+  {
+    "name": "Ben McDonald", "playerId": "mcdonbe01", "year": 1993, "team": "BAL", "points": 520, "hand": "R",
+    "control": 3, "ip": 6, "role": "Starter", "note": "Season too small to read in the photo; 1993 is a guess.",
+    "chart": { "PU": "1-3", "SO": "4-7", "GB": "8-14", "FB": "15-17", "BB": "18", "1B": "19-20" }
+  },
+  {
+    "name": "Steve Avery", "playerId": "averyst01", "year": 1993, "team": "ATL", "points": 490, "hand": "L",
+    "control": 3, "ip": 6, "role": "Starter", "note": "Season too small to read in the photo; 1993 is a guess.",
+    "chart": { "PU": "1-3", "SO": "4-7", "GB": "8-14", "FB": "15-17", "1B": "18-20" }
+  },
+  {
+    "name": "Mark Langston", "playerId": "langsma01", "year": 1995, "team": "ANA", "points": 500, "hand": "L",
+    "control": 3, "ip": 7, "role": "Starter", "note": "California Angels; season too small to read in the photo, 1995 is a guess.",
+    "chart": { "PU": "1-3", "SO": "4-7", "GB": "8-13", "FB": "14-17", "BB": "18", "1B": "19", "2B": "20" }
+  },
+  {
+    "name": "Jack McDowell", "playerId": "mcdowja01", "year": 1992, "team": "CHW", "points": 510, "hand": "R",
+    "control": 4, "ip": 8, "role": "Starter",
+    "chart": { "PU": "1-4", "SO": "5-8", "GB": "9-13", "FB": "14-16", "BB": "17", "1B": "18-19", "2B": "20" }
+  },
+  {
+    "name": "John Smiley", "playerId": "smilejo01", "year": 1988, "team": "PIT", "points": 470, "hand": "L",
+    "control": 2, "ip": 6, "role": "Starter", "note": "Season too small to read in the photo; 1988 is a guess.",
+    "chart": { "PU": "1-5", "SO": "6-9", "GB": "10-16", "FB": "17-18", "1B": "19-20" }
+  },
+  {
+    "name": "Bobby Ayala", "playerId": "ayalabo01", "year": 1994, "team": "SEA", "points": 290, "hand": "R",
+    "control": 5, "ip": 1, "role": "Closer",
+    "chart": { "SO": "1-7", "GB": "8-12", "FB": "13-16", "BB": "17-18", "1B": "19-20" }
+  },
+  {
+    "name": "Kent Mercker", "playerId": "merckke01", "year": 1994, "team": "ATL", "points": 490, "hand": "L",
+    "control": 6, "ip": 6, "role": "Starter",
+    "chart": { "PU": "1-3", "SO": "4-8", "GB": "9-12", "FB": "13-15", "BB": "16-17", "1B": "18-19", "HR": "20" }
+  },
+  {
+    "name": "Paul Assenmacher", "playerId": "assenpa01", "year": 1995, "team": "CLE", "points": 260, "hand": "L",
+    "control": 6, "ip": 1, "role": "Reliever",
+    "chart": { "PU": "1-3", "SO": "4-8", "GB": "9-13", "FB": "14-15", "BB": "16-17", "1B": "18-19", "2B": "20" }
+  },
+  {
+    "name": "Heathcliff Slocumb", "playerId": "slocuhe01", "year": 1995, "team": "PHI", "points": 190, "hand": "R",
+    "control": 6, "ip": 1, "role": "Closer",
+    "chart": { "PU": "1", "SO": "2-5", "GB": "6-10", "FB": "11-14", "BB": "15-16", "1B": "17-20" }
+  },
+  {
+    "name": "Dennis Eckersley", "playerId": "eckerde01", "year": 1991, "team": "OAK", "points": 250, "hand": "R",
+    "control": 6, "ip": 1, "role": "Closer",
+    "chart": { "PU": "1-4", "SO": "5-10", "GB": "11-14", "FB": "15-16", "1B": "17-19", "HR": "20" }
+  },
+  {
+    "name": "Todd Worrell", "playerId": "worreto01", "year": 1996, "team": "LAD", "points": 280, "hand": "R",
+    "control": 4, "ip": 1, "role": "Closer",
+    "chart": { "PU": "1-4", "SO": "5-10", "GB": "11-15", "FB": "16-17", "BB": "18", "1B": "19-20" }
+  }
+]

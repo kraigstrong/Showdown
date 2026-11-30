@@ -103,7 +103,11 @@ export function CardView({ card, active, roll, fatigue = 0, caption }: Props) {
         </dl>
 
         <div className="card__number">
-          {setSize ? `${String(card.number).padStart(3, '0')}/${setSize}` : `${card.year} · ${String(card.number).padStart(3, '0')}`}
+          {setSize
+            ? `${String(card.number).padStart(3, '0')}/${setSize}`
+            : card.set === 'CU'
+              ? `${card.year} · Custom`
+              : `${card.year} · ${String(card.number).padStart(3, '0')}`}
         </div>
       </div>
     </article>
