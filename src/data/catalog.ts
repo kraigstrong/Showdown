@@ -1,13 +1,16 @@
 import type { GameCard, HitterCard, PitcherCard } from '../engine';
 import rawCards from './cards.json';
+import rawCustom from './custom-cards.json';
 import rawOtherYears from './other-years.json';
 
 /** The 2000 and 2001 cards: the pool for building, random and real teams. */
 export const ALL_CARDS = rawCards as unknown as GameCard[];
 /** Later cards that only our saved teams play with, charts already cut off at 20. */
 export const OTHER_YEAR_CARDS = rawOtherYears as unknown as GameCard[];
+/** Custom cards for players from before 2000, set "CU"; only our saved teams play with them. */
+export const CUSTOM_CARDS = rawCustom as unknown as GameCard[];
 export const CARDS_BY_ID: Record<string, GameCard> = Object.fromEntries(
-  [...ALL_CARDS, ...OTHER_YEAR_CARDS].map((card) => [card.id, card]),
+  [...ALL_CARDS, ...OTHER_YEAR_CARDS, ...CUSTOM_CARDS].map((card) => [card.id, card]),
 );
 
 export const HITTERS = ALL_CARDS.filter((card): card is HitterCard => card.kind === 'hitter');

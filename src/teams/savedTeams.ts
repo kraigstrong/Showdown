@@ -1,7 +1,9 @@
 // Teams we play with over and over, kept exactly as built. They can run over the
 // point cap and use cards from after 2001; those cards' charts stop at 20.
 // A card from another year also needs its id in OTHER_YEAR_CARDS in
-// scripts/build-cards.mjs, then `npm run cards`.
+// scripts/build-cards.mjs, then `npm run cards`. A custom card for a player from
+// before 2000 goes in raw_data/custom_cards.json, chart as printed; its id is
+// year-CU-playerId.
 import { CARDS_BY_ID } from '../data/catalog';
 import type { LineupSlot } from '../engine';
 import type { TeamDraft } from './roster';
@@ -488,7 +490,7 @@ export const SAVED_TEAMS: SavedTeam[] = [
       { slot: 'SS', cardId: '2001-BS-393' }, // 2001 Mark McLemore, a 2B card: infield, +0 at SS
     ],
     rotation: [
-      '2002-TD-118', // 2002 Roy Halladay (Trading Deadline; no base-set card, and his Pennant Run card is nearly the same)
+      '2002-PR-42', // 2002 Roy Halladay (Pennant Run; there's no base-set card)
       '2004-PR-53', // 2004 Kenny Rogers (Pennant Run, All-Star edition)
       '2002-BS-319', // 2002 Bud Smith
       '2003-PR-84', // 2003 Gil Meche (Pennant Run)
@@ -670,6 +672,138 @@ export const SAVED_TEAMS: SavedTeam[] = [
     bench: [
       '2001-BS-434', // 2001 Frank Catalanotto
     ],
+  },
+  {
+    id: 'paratroopers',
+    name: 'Paratroopers',
+    lineup: [
+      { slot: 'CF', cardId: '2000-PR-83' }, // 2000 Peter Bergeron (Pennant Run)
+      { slot: 'SS', cardId: '2001-BS-83' }, // 2001 Ricky Gutierrez
+      { slot: 'DH', cardId: '2000-PR-58' }, // 2000 Cliff Floyd (Pennant Run)
+      { slot: '1B', cardId: '2000-BS-224' }, // 2000 Eric Karros
+      { slot: 'RF', cardId: '2001-BS-387' }, // 2001 Jay Buhner
+      { slot: '3B', cardId: '2001-BS-178' }, // 2001 Mike Lowell
+      { slot: 'LF', cardId: '2001-BS-122' }, // 2001 Michael Tucker
+      { slot: 'C', cardId: '2001-BS-80' }, // 2001 Joe Girardi
+      { slot: '2B', cardId: '2000-BS-88' }, // 2000 Mickey Morandini (base set, CHC, standing in for the custom card on the list)
+    ],
+    rotation: [
+      '2001-BS-406', // 2001 Darryl Kile
+      '2001-BS-385', // 2001 Paul Abbott
+      '2002-BS-261', // 2002 Randy Wolf
+      '2001-BS-93', // 2001 James Baldwin
+      '2001-BS-334', // 2001 Robert Person
+    ],
+    bullpen: [
+      '2001-PR-98', // 2001 Lou Pote (Pennant Run)
+      '2001-PR-150', // 2001 Jay Powell (Pennant Run)
+      '2001-BS-7', // 2001 Al Levine
+      '2001-BS-324', // 2001 Jeff Brantley
+      '2003-PR-8', // 2003 Lance Carter (Pennant Run)
+      '2001-PR-117', // 2001 Ray King (Pennant Run)
+    ],
+    bench: [],
+  },
+  {
+    id: 'trout-bums',
+    name: 'Trout Bums',
+    lineup: [
+      { slot: '2B', cardId: '2001-BS-51' }, // 2001 Delino DeShields
+      { slot: 'LF', cardId: '2001-BS-144' }, // 2001 Jeffrey Hammonds
+      { slot: 'DH', cardId: '2000-BS-421' }, // 2000 Jose Canseco
+      { slot: 'SS', cardId: '2000-BS-61' }, // 2000 Cal Ripken Jr., a 3B card: infield, +0 at SS
+      { slot: 'RF', cardId: '2001-BS-3' }, // 2001 Ron Gant (base set, ANA)
+      { slot: '3B', cardId: '2000-PR-92' }, // 2000 Todd Zeile (Pennant Run), a 1B card: infield, +0 at 3B
+      { slot: '1B', cardId: '2000-BS-460' }, // 2000 David Segui (base set, TOR)
+      { slot: 'C', cardId: '2001-PR-35' }, // 2001 Sandy Alomar Jr. (Pennant Run)
+      { slot: 'CF', cardId: '2000-BS-197' }, // 2000 Stan Javier, a LF/RF card: outfield, +0 in CF
+    ],
+    rotation: [
+      '2003-BS-56', // 2003 Derek Lowe
+      '2000-PR-90', // 2000 Bobby J. Jones (Pennant Run)
+      '2005-BS-101', // 2005 C.C. Sabathia
+      '2000-BS-120', // 2000 Brett Tomko
+      '2000-PR-71', // 2000 Darren Dreifort (Pennant Run)
+    ],
+    bullpen: [
+      '2000-PR-51', // 2000 Doug Brocail (Pennant Run)
+      '2000-PR-132', // 2000 Dave Veres (Pennant Run)
+      '2000-BS-312', // 2000 Kevin Appier (a starter card, IP 6: a long man here)
+      '2001-BS-170', // 2001 Antonio Alfonseca
+      '2000-PR-39', // 2000 Dennys Reyes (Pennant Run)
+      '2000-BS-378', // 2000 John Johnstone
+    ],
+    bench: [
+      '2000-BS-77', // 2000 Mike Stanley
+      '2000-BS-7', // 2000 Todd Greene
+    ],
+  },
+  {
+    id: 'fireworks',
+    name: 'Fireworks',
+    lineup: [
+      { slot: 'LF', cardId: '2001-BS-220' }, // 2001 Tom Goodwin
+      { slot: 'SS', cardId: '2001-BS-412' }, // 2001 Edgar Renteria
+      { slot: 'DH', cardId: '2001-BS-187' }, // 2001 Lance Berkman
+      { slot: 'RF', cardId: '2001-BS-203' }, // 2001 Jermaine Dye
+      { slot: 'C', cardId: '2000-BS-242' }, // 2000 David Nilsson
+      { slot: '1B', cardId: '2001-BS-158' }, // 2001 Tony Clark
+      { slot: '3B', cardId: '2001-BS-252' }, // 2001 Corey Koskie
+      { slot: '2B', cardId: '2000-BS-420' }, // 2000 Miguel Cairo
+      { slot: 'CF', cardId: '2001-PR-57' }, // 2001 Corey Patterson (Pennant Run)
+    ],
+    rotation: [
+      '2001-PR-111', // 2001 Julian Tavarez (Pennant Run)
+      '2000-BS-192', // 2000 Scott Elarton
+      '2001-PR-58', // 2001 Juan Guzman (Pennant Run)
+      '2002-PR-26', // 2002 Josh Fogg (Pennant Run)
+      '2000-BS-442', // 2000 Aaron Sele (base set, TEX)
+    ],
+    bullpen: [
+      '2001-BS-395', // 2001 Jose Paniagua
+      '2001-PR-171', // 2001 Mike Holtz (Pennant Run)
+      '2001-PR-135', // 2001 Tanyon Sturtze (Pennant Run)
+      '2001-BS-210', // 2001 Jose Santiago
+      '2000-BS-423', // 2000 Roberto Hernandez
+      '2000-PR-54', // 2000 Hideo Nomo (Pennant Run; a starter card, IP 7: a long man here)
+    ],
+    bench: [
+      '2000-BS-284', // 2000 Darryl Hamilton
+      '2001-PR-105', // 2001 Craig Counsell (Pennant Run)
+      '2001-BS-214', // 2001 Gregg Zaun
+    ],
+  },
+  {
+    // Every card is custom, for seasons before 2000.
+    id: 'cornfielders',
+    name: 'Cornfielders',
+    lineup: [
+      { slot: 'LF', cardId: '1995-CU-eisenji01' }, // 1995 Jim Eisenreich
+      { slot: '2B', cardId: '1992-CU-sandbry01' }, // 1992 Ryne Sandberg
+      { slot: 'CF', cardId: '1995-CU-puckeki01' }, // 1995 Kirby Puckett, a LF/RF card: outfield, +0 in CF
+      { slot: '3B', cardId: '1994-CU-bonilbo01' }, // 1994 Bobby Bonilla
+      { slot: '1B', cardId: '1992-CU-fieldce01' }, // 1992 Cecil Fielder
+      { slot: 'RF', cardId: '1996-CU-berroge01' }, // 1996 Geronimo Berroa
+      { slot: 'DH', cardId: '1993-CU-baergca01' }, // 1993 Carlos Baerga, a 2B card; Sandberg's +4 plays second
+      { slot: 'C', cardId: '1993-CU-manwaki01' }, // 1993 Kirt Manwaring
+      { slot: 'SS', cardId: '1989-CU-dunstsh01' }, // 1989 Shawon Dunston
+    ],
+    rotation: [
+      '1993-CU-mcdonbe01', // 1993 Ben McDonald (season a guess)
+      '1993-CU-averyst01', // 1993 Steve Avery (season a guess)
+      '1995-CU-langsma01', // 1995 Mark Langston (season a guess)
+      '1992-CU-mcdowja01', // 1992 Jack McDowell
+      '1988-CU-smilejo01', // 1988 John Smiley (season a guess)
+    ],
+    bullpen: [
+      '1994-CU-ayalabo01', // 1994 Bobby Ayala
+      '1994-CU-merckke01', // 1994 Kent Mercker (a starter card, IP 6: a long man here)
+      '1995-CU-assenpa01', // 1995 Paul Assenmacher
+      '1995-CU-slocuhe01', // 1995 Heathcliff Slocumb
+      '1991-CU-eckerde01', // 1991 Dennis Eckersley
+      '1996-CU-worreto01', // 1996 Todd Worrell
+    ],
+    bench: [],
   },
 ];
 

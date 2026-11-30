@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_CARDS, CARDS_BY_ID, OTHER_YEAR_CARDS, TEAMS, YEARS } from '../data/catalog';
-import { applyAction, cardFieldingAt, chartRanges, createGame, fieldingAt, getPrompt, runs } from '../engine';
+import { ALL_CARDS, CARDS_BY_ID, CUSTOM_CARDS, OTHER_YEAR_CARDS, TEAMS, YEARS } from '../data/catalog';
+import { applyAction, cardFieldingAt, chartRanges, createGame, fieldingAt, getPrompt, runs, speedLabel } from '../engine';
 import type { GameState, HitterCard } from '../engine';
 import { applyPlatoons, autoFill, draftCardIds, draftCost, draftFromPreset, draftIssues, emptyDraft, platoonText, POINT_CAP, realTeamDraft, toTeamSetup } from './roster';
 import { restoreDraft, SAVED_TEAMS, SAVED_TEAMS_BY_ID, savedTeamDraft } from './savedTeams';
@@ -550,6 +550,84 @@ describe('saved teams', () => {
     expect(['2003-PR-107', '2002-PR-92', '2002-ASG-1'].every((id) => id in CARDS_BY_ID)).toBe(true);
   });
 
+  it('has the Paratroopers, Trout Bums and Fireworks as given', () => {
+    // Each lineup in batting order as slot, year and name; then rotation, bullpen and bench.
+    const given: Record<string, [string[], string[]]> = {
+      paratroopers: [
+        [
+          'CF 2000 Peter Bergeron', 'SS 2001 Ricky Gutierrez', 'DH 2000 Cliff Floyd', '1B 2000 Eric Karros', 'RF 2001 Jay Buhner',
+          '3B 2001 Mike Lowell', 'LF 2001 Michael Tucker', 'C 2001 Joe Girardi', '2B 2000 Mickey Morandini',
+        ],
+        [
+          '2001 Darryl Kile', '2001 Paul Abbott', '2002 Randy Wolf', '2001 James Baldwin', '2001 Robert Person', '2001 Lou Pote',
+          '2001 Jay Powell', '2001 Al Levine', '2001 Jeff Brantley', '2003 Lance Carter', '2001 Ray King',
+        ],
+      ],
+      'trout-bums': [
+        [
+          '2B 2001 Delino Deshields', 'LF 2001 Jeffrey Hammonds', 'DH 2000 Jose Canseco', 'SS 2000 Cal Ripken Jr.',
+          'RF 2001 Ron Gant', '3B 2000 Todd Zeile', '1B 2000 David Segui', 'C 2001 Sandy Alomar Jr.', 'CF 2000 Stan Javier',
+        ],
+        [
+          '2003 Derek Lowe', '2000 Bobby J. Jones', '2005 C.C. Sabathia', '2000 Brett Tomko', '2000 Darren Dreifort',
+          '2000 Doug Brocail', '2000 Dave Veres', '2000 Kevin Appier', '2001 Antonio Alfonseca', '2000 Dennys Reyes',
+          '2000 John Johnstone', '2000 Mike Stanley', '2000 Todd Greene',
+        ],
+      ],
+      fireworks: [
+        [
+          'LF 2001 Tom Goodwin', 'SS 2001 Edgar Renteria', 'DH 2001 Lance Berkman', 'RF 2001 Jermaine Dye', 'C 2000 David Nilsson',
+          '1B 2001 Tony Clark', '3B 2001 Corey Koskie', '2B 2000 Miguel Cairo', 'CF 2001 Corey Patterson',
+        ],
+        [
+          '2001 Julian Tavarez', '2000 Scott Elarton', '2001 Juan Guzman', '2002 Josh Fogg', '2000 Aaron Sele',
+          '2001 Jose Paniagua', '2001 Mike Holtz', '2001 Tanyon Sturtze', '2001 Jose Santiago', '2000 Roberto Hernandez',
+          '2000 Hideo Nomo', '2000 Darryl Hamilton', '2001 Craig Counsell', '2001 Gregg Zaun',
+        ],
+      ],
+    };
+    const label = (cardId: string | null) => `${CARDS_BY_ID[cardId as string].year} ${CARDS_BY_ID[cardId as string].name}`;
+    for (const [id, [lineup, staff]] of Object.entries(given)) {
+      const draft = savedTeamDraft(SAVED_TEAMS_BY_ID[id]);
+      expect(draft.lineup.map((e) => `${e.slot} ${label(e.cardId)}`), id).toEqual(lineup);
+      expect([...draft.rotation, ...draft.bullpen, ...draft.bench].map(label), id).toEqual(staff);
+    }
+  });
+
+  it('has the Cornfielders on custom cards, with each chart as printed', () => {
+    const draft = savedTeamDraft(SAVED_TEAMS_BY_ID.cornfielders);
+    const label = (cardId: string | null) => `${CARDS_BY_ID[cardId as string].year} ${CARDS_BY_ID[cardId as string].name}`;
+    expect(draft.lineup.map((e) => `${e.slot} ${label(e.cardId)}`)).toEqual([
+      'LF 1995 Jim Eisenreich', '2B 1992 Ryne Sandberg', 'CF 1995 Kirby Puckett', '3B 1994 Bobby Bonilla', '1B 1992 Cecil Fielder',
+      'RF 1996 Geronimo Berroa', 'DH 1993 Carlos Baerga', 'C 1993 Kirt Manwaring', 'SS 1989 Shawon Dunston',
+    ]);
+    expect([...draft.rotation, ...draft.bullpen, ...draft.bench].map(label)).toEqual([
+      '1993 Ben McDonald', '1993 Steve Avery', '1995 Mark Langston', '1992 Jack McDowell', '1988 John Smiley',
+      '1994 Bobby Ayala', '1994 Kent Mercker', '1995 Paul Assenmacher', '1995 Heathcliff Slocumb', '1991 Dennis Eckersley',
+      '1996 Todd Worrell',
+    ]);
+    // The ranges come out as the cards print them, pop-ups above strikeouts for pitchers.
+    const printed = (id: string) => chartRanges(CARDS_BY_ID[id]).map((r) => `${r.from === r.to ? r.from : `${r.from}-${r.to}`} ${r.result}`);
+    expect(printed('1992-CU-sandbry01')).toEqual(['1-3 GB', '4-7 BB', '8-14 1B', '15 1B+', '16-17 2B', '18 3B', '19-20 HR']);
+    expect(printed('1989-CU-dunstsh01')).toEqual(['1-2 SO', '3-4 GB', '5 FB', '6 BB', '7-14 1B', '15-16 1B+', '17-18 2B', '19 3B', '20 HR']);
+    expect(printed('1993-CU-mcdonbe01')).toEqual(['1-3 PU', '4-7 SO', '8-14 GB', '15-17 FB', '18 BB', '19-20 1B']);
+    expect(printed('1991-CU-eckerde01')).toEqual(['1-4 PU', '5-10 SO', '11-14 GB', '15-16 FB', '17-19 1B', '20 HR']);
+    expect(speedLabel(CARDS_BY_ID['1992-CU-sandbry01'] as HitterCard)).toBe('A');
+    expect(speedLabel(CARDS_BY_ID['1994-CU-bonilbo01'] as HitterCard)).toBe('C');
+  });
+
+  it('keeps custom cards out of the building pool', () => {
+    const pool = new Set(ALL_CARDS.map((c) => c.id));
+    const used = new Set(SAVED_TEAMS.flatMap((team) => draftCardIds(savedTeamDraft(team))));
+    expect(CUSTOM_CARDS).toHaveLength(20);
+    for (const card of CUSTOM_CARDS) {
+      expect(card.year, card.id).toBeLessThan(2000);
+      expect(card.set, card.id).toBe('CU');
+      expect(pool.has(card.id), card.id).toBe(false);
+      expect(used.has(card.id), `${card.id} isn't on any saved team`).toBe(true);
+    }
+  });
+
   it('cuts later charts off at 20 and keeps those cards out of the building pool', () => {
     const pool = new Set(ALL_CARDS.map((c) => c.id));
     const used = new Set(SAVED_TEAMS.flatMap((team) => draftCardIds(savedTeamDraft(team))));
@@ -582,6 +660,13 @@ describe('saved teams', () => {
     expect(playGame(bombers, grays, 13).winner).not.toBeNull();
     const added = ['aviators', 'railroaders', 'big-ws', 'ninja-turtles', 'hot-gloves', 'swashbucklers', 'los-gatos', 'pachyderms', 'upper-deckers', 'cracker-jax', 'interstellars', 'dinos', 'smoke-jumpers'].map((id) => toTeamSetup(savedTeamDraft(SAVED_TEAMS_BY_ID[id])));
     added.forEach((team, i) => expect(playGame(team, added[(i + 1) % added.length], 14 + i).winner, String(i)).not.toBeNull());
+    const [paras, trout, fireworks] = ['paratroopers', 'trout-bums', 'fireworks'].map((id) => toTeamSetup(savedTeamDraft(SAVED_TEAMS_BY_ID[id])));
+    expect(playGame(paras, trout, 27).winner).not.toBeNull();
+    expect(playGame(trout, fireworks, 28).winner).not.toBeNull();
+    expect(playGame(fireworks, paras, 29).winner).not.toBeNull();
+    const corn = toTeamSetup(savedTeamDraft(SAVED_TEAMS_BY_ID.cornfielders));
+    expect(playGame(corn, fireworks, 30).winner).not.toBeNull();
+    expect(playGame(trout, corn, 31).winner).not.toBeNull();
   });
 });
 
