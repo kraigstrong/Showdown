@@ -76,6 +76,8 @@ export interface BatterLine {
   ab: number;
   r: number;
   h: number;
+  doubles: number;
+  triples: number;
   hr: number;
   rbi: number;
   bb: number;
@@ -185,6 +187,11 @@ export interface GameState {
   atBat: { phUsed: boolean; pitchingChangeUsed: boolean };
   /** The batter who reached on a 1B+ and takes second before the next pitch. */
   singlePlusRunner: string | null;
+  /**
+   * Runners left on base by a pitcher who has since come out, mapped to him: if
+   * they score, the run is his, not the reliever's. Cleared as they leave the bases.
+   */
+  inheritedRunners: Record<string, string>;
   log: GameEvent[];
   winner: Side | null;
 }

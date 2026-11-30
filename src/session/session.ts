@@ -30,10 +30,16 @@ function loadSavedGame(): GameState | null {
     if (state.version !== 1) return null;
     // Saved before starters were picked on the setup screen and the game hadn't begun.
     if ((state.phase.kind as string) === 'rotation') return null;
-    // Saved before stolen bases were kept.
+    // Saved before stolen bases, doubles and triples were kept.
     for (const team of Object.values(state.teams)) {
-      for (const line of Object.values(team.batting)) line.sb ??= 0;
+      for (const line of Object.values(team.batting)) {
+        line.sb ??= 0;
+        line.doubles ??= 0;
+        line.triples ??= 0;
+      }
     }
+    // Saved before inherited runners were charged to the pitcher who put them on.
+    state.inheritedRunners ??= {};
     return state;
   } catch {
     return null;

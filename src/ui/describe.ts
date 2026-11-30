@@ -13,7 +13,7 @@ import {
   speedLabel,
   throwNumbers,
 } from '../engine';
-import type { Action, Attempt, GameEvent, GameState, Phase, SwingResult } from '../engine';
+import type { Action, Attempt, GameEvent, GameState, Phase, Side, SwingResult } from '../engine';
 
 const BASE_NAMES = ['first', 'second', 'third', 'home'];
 
@@ -250,4 +250,22 @@ export function choiceText(s: GameState, action: Action): ChoiceText {
 /** Innings pitched the usual way: 6.2 means six innings and two outs. */
 export function inningsPitched(outs: number): string {
   return `${Math.floor(outs / 3)}.${outs % 3}`;
+}
+
+/**
+ * A team's box-score batting rows, like a newspaper's: each starter in batting
+ * order, with anyone who pinch hit for him listed right under him.
+ */
+export function battingRows(s: GameState, side: Side): { id: string; pinchHitter: boolean }[] {
+  const team = s.teams[side];
+  const replacedBy = new Map<string, string>();
+  for (const e of s.log) if (e.t === 'pinchHit' && e.side === side) replacedBy.set(e.outId, e.inId);
+  const subs = new Set(replacedBy.values());
+  const rows: { id: string; pinchHitter: boolean }[] = [];
+  for (const id of team.battersUsed) {
+    if (subs.has(id)) continue;
+    rows.push({ id, pinchHitter: false });
+    for (let next = replacedBy.get(id); next; next = replacedBy.get(next)) rows.push({ id: next, pinchHitter: true });
+  }
+  return rows;
 }

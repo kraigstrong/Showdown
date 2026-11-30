@@ -691,6 +691,8 @@ select, .browser__filters input {
 .box th, .box td { padding: 2px 5px; text-align: right; white-space: nowrap; }
 .box th:first-child, .box td:first-child { text-align: left; white-space: normal; }
 .box th { color: var(--ink-dim); font-weight: 600; border-bottom: 1px solid var(--navy); }
+.box td.box__sub { padding-left: 14px; }
+.box__sub abbr { text-decoration: none; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; color: var(--ink-dim); }
 .lineup { display: grid; gap: 1px; font-size: 14px; margin-bottom: 6px; }
 .lineup li { display: grid; grid-template-columns: 18px 32px minmax(0, 1fr) auto; gap: 6px; padding: 3px 6px; background: var(--cream); border-radius: 2px; }
 .lineup li.is-up { background: var(--navy); color: var(--white); }

@@ -1,6 +1,6 @@
 import { currentBatterId, offenseSide, speedLabel } from '../engine';
 import type { GameState, HitterCard, PitcherCard, Side } from '../engine';
-import { inningsPitched } from './describe';
+import { battingRows, inningsPitched } from './describe';
 
 const SIDES: Side[] = ['away', 'home'];
 
@@ -20,6 +20,8 @@ export function BoxScore({ state }: { state: GameState }) {
                     <th>AB</th>
                     <th>R</th>
                     <th>H</th>
+                    <th>2B</th>
+                    <th>3B</th>
                     <th>HR</th>
                     <th>RBI</th>
                     <th>BB</th>
@@ -28,14 +30,18 @@ export function BoxScore({ state }: { state: GameState }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {team.battersUsed.map((id) => {
+                  {battingRows(state, side).map(({ id, pinchHitter }) => {
                     const line = team.batting[id];
                     return (
                       <tr key={id}>
-                        <td>{state.cards[id].name}</td>
+                        <td className={pinchHitter ? 'box__sub' : undefined}>
+                          {pinchHitter && <abbr title="Pinch hitter">PH</abbr>} {state.cards[id].name}
+                        </td>
                         <td>{line.ab}</td>
                         <td>{line.r}</td>
                         <td>{line.h}</td>
+                        <td>{line.doubles}</td>
+                        <td>{line.triples}</td>
                         <td>{line.hr}</td>
                         <td>{line.rbi}</td>
                         <td>{line.bb}</td>

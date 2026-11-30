@@ -154,7 +154,7 @@ export function doublePlayNumbers(s: GameState): { bonus: number; target: number
 // ---------------------------------------------------------------- setup
 
 function emptyBatterLine(): BatterLine {
-  return { ab: 0, r: 0, h: 0, hr: 0, rbi: 0, bb: 0, so: 0, sb: 0 };
+  return { ab: 0, r: 0, h: 0, doubles: 0, triples: 0, hr: 0, rbi: 0, bb: 0, so: 0, sb: 0 };
 }
 
 function emptyPitcherLine(): PitcherLine {
@@ -199,6 +199,7 @@ export function createGame(setup: GameSetup): GameState {
     phase: { kind: 'pitch' },
     atBat: { phUsed: false, pitchingChangeUsed: false },
     singlePlusRunner: null,
+    inheritedRunners: {},
     log: [],
     winner: null,
   };
@@ -368,7 +369,10 @@ function scoreRun(s: GameState, runnerId: string, creditBatter: boolean) {
   team.runsByInning[s.inning - 1] += 1;
   team.batting[runnerId].r += 1;
   if (creditBatter) team.batting[currentBatterId(s)].rbi += 1;
-  s.teams[defenseSide(s)].pitching[currentPitcherId(s)].r += 1;
+  // A runner a reliever inherited is charged to the pitcher who put him on.
+  const chargedTo = s.inheritedRunners[runnerId] ?? currentPitcherId(s);
+  delete s.inheritedRunners[runnerId];
+  s.teams[defenseSide(s)].pitching[chargedTo].r += 1;
   s.log.push({ t: 'run', runnerId, side });
   checkWalkoff(s);
 }
@@ -385,6 +389,10 @@ function beginOffenseOrPitch(s: GameState) {
 
 function startAtBat(s: GameState) {
   s.atBat = { phUsed: false, pitchingChangeUsed: false };
+  // Forget inherited runners who were put out, so one who bats again later isn't charged to the old pitcher.
+  for (const runnerId of Object.keys(s.inheritedRunners)) {
+    if (!s.bases.includes(runnerId)) delete s.inheritedRunners[runnerId];
+  }
   const runner = s.singlePlusRunner;
   s.singlePlusRunner = null;
   if (runner && s.bases[0] === runner && !s.bases[1]) {
@@ -404,6 +412,7 @@ function endHalf(s: GameState) {
   s.outs = 0;
   s.bases = [null, null, null];
   s.singlePlusRunner = null;
+  s.inheritedRunners = {};
   const away = runs(s, 'away');
   const home = runs(s, 'home');
   if (s.half === 'top') {
@@ -494,6 +503,11 @@ function applySwing(s: GameState, result: SwingResult) {
       s.bases[0] = null;
       recordOut(s);
       s.log.push({ t: 'forceOut', runnerId: forced });
+      // If the batter beats the double play he's on by a fielder's choice that put out an
+      // inherited runner, and by the scoring rules he's charged to that runner's pitcher.
+      const forcedCharge = s.inheritedRunners[forced];
+      delete s.inheritedRunners[forced];
+      if (forcedCharge) s.inheritedRunners[batterId] = forcedCharge;
       if (s.outs >= 3) return finishAtBat(s);
       s.phase = { kind: 'doublePlay' };
       return;
@@ -524,6 +538,8 @@ function applySwing(s: GameState, result: SwingResult) {
       batter.h += 1;
       pitcher.h += 1;
       offense.hits += 1;
+      if (result === '2B') batter.doubles += 1;
+      if (result === '3B') batter.triples += 1;
       if (result === 'HR') {
         batter.hr += 1;
         pitcher.hr += 1;
@@ -685,6 +701,10 @@ function applyPitchingChange(s: GameState, inId: string) {
   const side = defenseSide(s);
   const team = s.teams[side];
   const outId = team.pitcherId as string;
+  // Runners on base now are his; any already inherited stay with the pitcher before him.
+  for (const runnerId of s.bases) {
+    if (runnerId && !(runnerId in s.inheritedRunners)) s.inheritedRunners[runnerId] = outId;
+  }
   team.pitcherId = inId;
   team.bullpen = team.bullpen.filter((id) => id !== inId);
   team.pitching[inId] = emptyPitcherLine();

@@ -712,6 +712,65 @@ describe('substitutions', () => {
     s.teams.away.battingIndex = 8;
     expect(getPrompt(s)?.actions).toContainEqual({ type: 'PINCH_HIT', cardId: 'aBN' });
   });
+
+  /** Top of the 5th with runners on first and third and the home starter still in. */
+  function runnersOn(): GameState {
+    const s = atInning(newGame(), 5, 'top');
+    return { ...s, bases: ['aLF', null, 'aRF'], phase: { kind: 'pitch' } };
+  }
+
+  it('charges runners a reliever inherits to the pitcher who put them on', () => {
+    let s = act(runnersOn(), { type: 'CHANGE_PITCHER', cardId: 'hRP' });
+    expect(s.inheritedRunners).toEqual({ aLF: 'hSP1', aRF: 'hSP1' });
+    s = swing(s, 'HR', 'aC');
+    expect(s.teams.home.pitching.hSP1.r).toBe(2);
+    expect(s.teams.home.pitching.hRP.r).toBe(1);
+    expect(s.inheritedRunners).toEqual({});
+  });
+
+  it('keeps an inherited runner with the first pitcher through a second change', () => {
+    let s = runnersOn();
+    const second = pitcher('hRP2', { role: 'Reliever', ip: 1 });
+    s = { ...s, cards: { ...s.cards, hRP2: second }, teams: { ...s.teams, home: { ...s.teams.home, bullpen: ['hRP', 'hRP2'] } } };
+    s = act(s, { type: 'CHANGE_PITCHER', cardId: 'hRP' });
+    s = swing(s, 'SO', 'aC');
+    if (s.phase.kind === 'offense') s = act(s, { type: 'PROCEED' }); // No steal.
+    s = act(s, { type: 'CHANGE_PITCHER', cardId: 'hRP2' });
+    s = swing(s, 'HR', 'a1B');
+    expect(s.teams.home.pitching.hSP1.r).toBe(2);
+    expect(s.teams.home.pitching.hRP.r).toBe(0);
+    expect(s.teams.home.pitching.hRP.outs).toBe(1);
+    expect(s.teams.home.pitching.hRP2.r).toBe(1);
+  });
+
+  it('charges a batter who reaches on a force of an inherited runner to that runner\'s pitcher', () => {
+    let s = act(runnersOn(), { type: 'CHANGE_PITCHER', cardId: 'hRP' });
+    s = swing(s, 'GB', 'aC'); // aLF is forced at second.
+    s = act(s, ROLL, 1); // No double play: aC is safe at first.
+    expect(s.bases[0]).toBe('aC');
+    expect(s.inheritedRunners).toEqual({ aC: 'hSP1' });
+    s = swing(s, 'HR', 'a1B');
+    expect(s.teams.home.pitching.hSP1.r).toBe(2); // aRF, who scored on the grounder, and aC.
+    expect(s.teams.home.pitching.hRP.r).toBe(1); // a1B.
+  });
+
+  it('forgets an inherited runner once he is out', () => {
+    let s = act(runnersOn(), { type: 'CHANGE_PITCHER', cardId: 'hRP' });
+    s = swing(s, 'GB', 'aC');
+    s = act(s, ROLL, 20); // Double play: aLF and aC are both out.
+    expect(s.inheritedRunners).toEqual({});
+    expect(s.teams.home.pitching.hSP1.r).toBe(1); // aRF still scored: the double play made only two outs.
+    expect(s.teams.home.pitching.hRP.r).toBe(0);
+  });
+
+  it('counts doubles and triples on the batting line', () => {
+    let s = atInning(newGame(), 5, 'top');
+    s = swing(s, '2B', 'aC');
+    if (s.phase.kind === 'send') s = act(s, { type: 'SEND', from: [] });
+    s = swing(s, '3B', 'a1B');
+    expect(s.teams.away.batting.aC).toMatchObject({ h: 1, doubles: 1, triples: 0 });
+    expect(s.teams.away.batting.a1B).toMatchObject({ h: 1, doubles: 0, triples: 1 });
+  });
 });
 
 // ---------------------------------------------------------------- ending a game
