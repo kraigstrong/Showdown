@@ -148,7 +148,7 @@ export function RulesPage() {
             <dt>Single</dt>
             <dd>Every runner moves up 1 base.</dd>
             <dt>Single+</dt>
-            <dd>A single, and if second is open afterward, the batter takes it without a throw.</dd>
+            <dd>A single, and if second is open afterward, the batter takes it without a throw. The box score counts it as a stolen base.</dd>
             <dt>Double</dt>
             <dd>Every runner moves up 2 bases.</dd>
             <dt>Triple, Homer</dt>
