@@ -398,6 +398,8 @@ function startAtBat(s: GameState) {
   if (runner && s.bases[0] === runner && !s.bases[1]) {
     s.bases[0] = null;
     s.bases[1] = runner;
+    // The free base counts as a stolen base in the box score.
+    s.teams[offenseSide(s)].batting[runner].sb += 1;
     s.log.push({ t: 'advance', runnerId: runner, to: 1, reason: 'single+' });
   }
   beginOffenseOrPitch(s);

@@ -306,6 +306,7 @@ describe('swing results', () => {
     s = swing(s, '1B+', 'aC');
     expect(s.bases).toEqual([null, 'aC', null]);
     expect(lastOf(s, 'advance').reason).toBe('single+');
+    expect(s.teams.away.batting.aC.sb).toBe(1);
   });
 
   it('stays on first after a 1B+ if second is taken', () => {
@@ -314,6 +315,7 @@ describe('swing results', () => {
     expect(s.phase.kind).toBe('send');
     s = act(s, { type: 'SEND', from: [] });
     expect(s.bases).toEqual(['aC', 'a1B', null]);
+    expect(s.teams.away.batting.aC.sb).toBe(0);
   });
 });
 
