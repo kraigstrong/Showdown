@@ -40,6 +40,25 @@ function loadSavedGame(): GameState | null {
     }
     // Saved before inherited runners were charged to the pitcher who put them on.
     state.inheritedRunners ??= {};
+    // Saved before pitching decisions, sacrifice flies, caught stealing, double plays and LOB were kept.
+    state.goAhead ??= null;
+    for (const team of Object.values(state.teams)) {
+      team.reliefEntries ??= {};
+      team.lob ??= 0;
+      team.doublePlays ??= 0;
+      for (const line of Object.values(team.batting)) {
+        line.cs ??= 0;
+        line.sf ??= 0;
+        line.gidp ??= 0;
+      }
+      for (const line of Object.values(team.pitching)) {
+        line.w ??= 0;
+        line.l ??= 0;
+        line.sv ??= 0;
+        line.bs ??= 0;
+        line.hld ??= 0;
+      }
+    }
     return state;
   } catch {
     return null;

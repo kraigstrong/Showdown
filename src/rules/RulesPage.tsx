@@ -1,7 +1,13 @@
 // How we play: the 2000 and 2001 rulebooks' rules, with every house rule marked.
 // Numbers come from the game's own code, so the page can't drift from the game.
 import type { ReactNode } from 'react';
-import { BENCH_ALLOWED_FROM_INNING, HOME_THROW_TARGET, STARTER_RUN_LIMIT, STARTER_SAFE_THROUGH_INNING } from '../engine';
+import {
+  BENCH_ALLOWED_FROM_INNING,
+  HOME_THROW_TARGET,
+  STARTER_RUN_LIMIT,
+  STARTER_SAFE_THROUGH_INNING,
+  STARTER_WIN_OUTS,
+} from '../engine';
 import { BENCH_COST_DIVISOR, MAX_ROSTER, POINT_CAP } from '../teams/limits';
 import { Wordmark } from '../ui/Wordmark';
 
@@ -333,6 +339,35 @@ export function RulesPage() {
             lead in the bottom of the 9th or later, the game ends right there. If it's tied after 9, keep playing full
             innings until someone is ahead at the end of one.
           </p>
+          <p>The box score is kept the way baseball's official scorers keep it:</p>
+          <dl className="rules__results">
+            <dt>Win</dt>
+            <dd>
+              The pitcher who was in for his team when it took the lead for good. A starter needs {STARTER_WIN_OUTS / 3} innings for it. If he
+              didn't get them, the win goes to the reliever who got the most outs.
+            </dd>
+            <dt>Loss</dt>
+            <dd>The pitcher charged with the run that put the other team ahead for good.</dd>
+            <dt>Save</dt>
+            <dd>
+              The reliever who finishes a win without getting the win, with at least 1 out, and who either came in with a
+              lead of 3 or less and pitched an inning, came in with the tying run on base, at bat or on deck, or pitched 3
+              innings.
+            </dd>
+            <dt>Blown save</dt>
+            <dd>
+              A reliever who comes in with a lead of 3 or less, or with the tying run on base, at bat or on deck, and is
+              pitching when the other team ties it. That counts even when the tying run was charged to the pitcher before
+              him.
+            </dd>
+            <dt>Hold</dt>
+            <dd>
+              A reliever who comes in the same way, gets at least 1 out, and leaves with his team still ahead. A pitcher
+              who finishes the game or gets the win doesn't get one.
+            </dd>
+            <dt>Sacrifice fly</dt>
+            <dd>A fly out that a runner tags up and scores on. It isn't an at-bat, and the batter still gets the RBI.</dd>
+          </dl>
         </Section>
 
         <Section id="sources">

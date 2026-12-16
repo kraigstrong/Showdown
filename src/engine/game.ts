@@ -18,6 +18,7 @@ import type {
   PitcherCard,
   PitcherLine,
   Prompt,
+  ReliefEntry,
   Side,
   SwingResult,
   TeamSetup,
@@ -26,6 +27,9 @@ import type {
 } from './types';
 
 export const HOME = 3;
+
+/** Outs a starter needs for the win: five innings. */
+export const STARTER_WIN_OUTS = 15;
 
 /** Innings before which a starter can't be pulled, unless he's given up enough runs. */
 export const STARTER_SAFE_THROUGH_INNING = 4;
@@ -154,11 +158,11 @@ export function doublePlayNumbers(s: GameState): { bonus: number; target: number
 // ---------------------------------------------------------------- setup
 
 function emptyBatterLine(): BatterLine {
-  return { ab: 0, r: 0, h: 0, doubles: 0, triples: 0, hr: 0, rbi: 0, bb: 0, so: 0, sb: 0 };
+  return { ab: 0, r: 0, h: 0, doubles: 0, triples: 0, hr: 0, rbi: 0, bb: 0, so: 0, sb: 0, cs: 0, sf: 0, gidp: 0 };
 }
 
 function emptyPitcherLine(): PitcherLine {
-  return { outs: 0, h: 0, r: 0, bb: 0, so: 0, hr: 0 };
+  return { outs: 0, h: 0, r: 0, bb: 0, so: 0, hr: 0, w: 0, l: 0, sv: 0, bs: 0, hld: 0 };
 }
 
 function createTeam(setup: TeamSetup, runsByInning: number[]): TeamState {
@@ -180,8 +184,11 @@ function createTeam(setup: TeamSetup, runsByInning: number[]): TeamState {
     pitching: { [starterId]: emptyPitcherLine() },
     pitchersUsed: [starterId],
     battersUsed: setup.lineup.map((entry) => entry.cardId),
+    reliefEntries: {},
     runsByInning,
     hits: 0,
+    lob: 0,
+    doublePlays: 0,
   };
 }
 
@@ -200,6 +207,7 @@ export function createGame(setup: GameSetup): GameState {
     atBat: { phUsed: false, pitchingChangeUsed: false },
     singlePlusRunner: null,
     inheritedRunners: {},
+    goAhead: null,
     log: [],
     winner: null,
   };
@@ -355,7 +363,76 @@ export function runs(s: GameState, side: Side): number {
 function endGame(s: GameState, winner: Side, walkoff: boolean) {
   s.winner = winner;
   s.phase = { kind: 'over' };
+  creditDecisions(s, winner);
   s.log.push({ t: 'over', winner, walkoff });
+}
+
+// ---------------------------------------------------------------- decisions
+
+/** He came in with a lead of 3 or less, or with the tying run on base, at bat or on deck. */
+function isSaveSituation(entry: ReliefEntry): boolean {
+  return entry.lead > 0 && (entry.lead <= 3 || entry.tyingRunUp);
+}
+
+/**
+ * The pitcher of record when his team went ahead for good, unless that's a
+ * starter who didn't go five: then the reliever who pitched the most.
+ */
+function winningPitcher(team: TeamState, pitcherOfRecord: string): string {
+  if (pitcherOfRecord !== team.starterId || team.pitching[pitcherOfRecord].outs >= STARTER_WIN_OUTS) return pitcherOfRecord;
+  const relievers = team.pitchersUsed.filter((id) => id !== team.starterId);
+  if (relievers.length === 0) return pitcherOfRecord;
+  return relievers.reduce((best, id) => {
+    const line = team.pitching[id];
+    const bestLine = team.pitching[best];
+    return line.outs > bestLine.outs || (line.outs === bestLine.outs && line.r < bestLine.r) ? id : best;
+  });
+}
+
+/**
+ * A save goes to the reliever who finishes a win he didn't get, with at least
+ * one out, who came in with a lead and either got 3 outs with it at 3 or less,
+ * came in with the tying run on base, at bat or on deck, or got 9 outs.
+ */
+function earnedSave(team: TeamState, pitcherId: string): boolean {
+  const entry = team.reliefEntries[pitcherId];
+  const line = team.pitching[pitcherId];
+  if (!entry || entry.lead <= 0 || line.outs < 1 || line.bs > 0) return false;
+  return (entry.lead <= 3 && line.outs >= 3) || entry.tyingRunUp || line.outs >= 9;
+}
+
+function creditDecisions(s: GameState, winner: Side) {
+  // A game saved before decisions were kept may not know who went ahead.
+  if (s.goAhead?.side === winner) {
+    const team = s.teams[winner];
+    const winId = winningPitcher(team, s.goAhead.pitcherId);
+    team.pitching[winId].w = 1;
+    s.teams[winner === 'home' ? 'away' : 'home'].pitching[s.goAhead.chargedTo].l = 1;
+    const finisher = team.pitcherId;
+    if (finisher && finisher !== winId && earnedSave(team, finisher)) team.pitching[finisher].sv = 1;
+  }
+  for (const team of Object.values(s.teams)) creditHolds(team);
+}
+
+/**
+ * A hold goes to a reliever who came in to protect a lead, got at least one out,
+ * and handed it on still ahead: he didn't finish the game, blow the save or get the win.
+ */
+function creditHolds(team: TeamState) {
+  for (const id of team.pitchersUsed) {
+    const entry = team.reliefEntries[id];
+    const line = team.pitching[id];
+    if (!entry || id === team.pitcherId || !isSaveSituation(entry)) continue;
+    if (line.outs >= 1 && line.bs === 0 && line.w === 0) line.hld = 1;
+  }
+}
+
+/** The defense just lost its lead: a reliever who came in to protect it blew the save. */
+function chargeBlownSave(s: GameState) {
+  const team = s.teams[defenseSide(s)];
+  const pitcherId = currentPitcherId(s);
+  const entry = team.reliefEntries[pitcherId];
+  if (entry && isSaveSituation(entry)) team.pitching[pitcherId].bs = 1;
 }
 
 function isOver(s: GameState): boolean {
@@ -363,7 +440,11 @@ function isOver(s: GameState): boolean {
 }
 
 function scoreRun(s: GameState, runnerId: string, creditBatter: boolean) {
-  if (isOver(s)) return;
+  // Once the winning run is in, runners behind him stop where they are: left on base, not scored.
+  if (isOver(s)) {
+    s.teams[offenseSide(s)].lob += 1;
+    return;
+  }
   const side = offenseSide(s);
   const team = s.teams[side];
   team.runsByInning[s.inning - 1] += 1;
@@ -373,6 +454,9 @@ function scoreRun(s: GameState, runnerId: string, creditBatter: boolean) {
   const chargedTo = s.inheritedRunners[runnerId] ?? currentPitcherId(s);
   delete s.inheritedRunners[runnerId];
   s.teams[defenseSide(s)].pitching[chargedTo].r += 1;
+  const lead = runs(s, side) - runs(s, defenseSide(s));
+  if (lead === 1) s.goAhead = { side, pitcherId: team.pitcherId as string, chargedTo };
+  if (lead === 0) chargeBlownSave(s);
   s.log.push({ t: 'run', runnerId, side });
   checkWalkoff(s);
 }
@@ -411,6 +495,7 @@ function startHalf(s: GameState) {
 }
 
 function endHalf(s: GameState) {
+  s.teams[offenseSide(s)].lob += s.bases.filter(Boolean).length;
   s.outs = 0;
   s.bases = [null, null, null];
   s.singlePlusRunner = null;
@@ -510,7 +595,11 @@ function applySwing(s: GameState, result: SwingResult) {
       const forcedCharge = s.inheritedRunners[forced];
       delete s.inheritedRunners[forced];
       if (forcedCharge) s.inheritedRunners[batterId] = forcedCharge;
-      if (s.outs >= 3) return finishAtBat(s);
+      if (s.outs >= 3) {
+        // The force ends the inning with the batter safe at first, so he's left on base.
+        s.bases[0] = batterId;
+        return finishAtBat(s);
+      }
       s.phase = { kind: 'doublePlay' };
       return;
     }
@@ -596,11 +685,20 @@ function resolveThrow(s: GameState, phase: Extract<Phase, { kind: 'throw' }>) {
   for (const attempt of phase.attempts) {
     s.bases[attempt.from] = null;
     if (attempt === targetAttempt && out) {
+      if (phase.play === 'steal') s.teams[offenseSide(s)].batting[attempt.runnerId].cs += 1;
+      // The catch was one out, so a runner thrown out tagging up makes it a double play.
+      if (phase.play === 'fly') s.teams[defenseSide(s)].doublePlays += 1;
       recordOut(s);
       continue;
     }
     // Every runner who makes it on a steal, including the trail runner on a double steal, gets one.
     if (phase.play === 'steal') s.teams[offenseSide(s)].batting[attempt.runnerId].sb += 1;
+    if (phase.play === 'fly' && attempt.to === HOME) {
+      // A runner scoring after the catch makes it a sacrifice fly, which isn't an at-bat.
+      const batter = s.teams[offenseSide(s)].batting[currentBatterId(s)];
+      batter.ab -= 1;
+      batter.sf += 1;
+    }
     if (attempt.to === HOME) scoreRun(s, attempt.runnerId, phase.play !== 'steal');
     else s.bases[attempt.to] = attempt.runnerId;
     if (attempt !== targetAttempt) {
@@ -659,6 +757,8 @@ function applyRoll(s: GameState) {
       const out = total > target;
       s.log.push({ t: 'doublePlay', roll, bonus, total, target, out, batterId });
       if (out) {
+        s.teams[offenseSide(s)].batting[batterId].gidp += 1;
+        s.teams[defenseSide(s)].doublePlays += 1;
         recordOut(s);
         groundBallAdvance(s, false);
       } else {
@@ -707,6 +807,9 @@ function applyPitchingChange(s: GameState, inId: string) {
   for (const runnerId of s.bases) {
     if (runnerId && !(runnerId in s.inheritedRunners)) s.inheritedRunners[runnerId] = outId;
   }
+  const lead = runs(s, side) - runs(s, offenseSide(s));
+  const onBase = s.bases.filter(Boolean).length;
+  team.reliefEntries[inId] = { lead, tyingRunUp: lead > 0 && lead <= onBase + 2 };
   team.pitcherId = inId;
   team.bullpen = team.bullpen.filter((id) => id !== inId);
   team.pitching[inId] = emptyPitcherLine();
@@ -760,5 +863,8 @@ export function applyAction(state: GameState, actor: Side, action: Action): { st
       break;
     }
   }
-  return { state: s, events: s.log.slice(logStart) };
+  const events = s.log.slice(logStart);
+  // A walk-off ends the game in the middle of the play: count who's left on base once it's done.
+  if (events.some((e) => e.t === 'over' && e.walkoff)) s.teams[offenseSide(s)].lob += s.bases.filter(Boolean).length;
+  return { state: s, events };
 }
