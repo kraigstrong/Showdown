@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, createGame, currentFatigue, getPrompt, homeThrowFielders, IllegalActionError, infieldTotal, runs, throwNumbers } from './game';
+import { applyAction, createGame, currentBatterId, currentFatigue, getPrompt, homeThrowFielders, IllegalActionError, infieldTotal, runs, throwNumbers } from './game';
 import { cardFieldingAt, chanceToBeat, chartRanges, fatigueOf, fieldingAt, homeThrowTarget, resultForRoll } from './rules';
 import type { Action, Chart, GameCard, GameState, HitterCard, LineupSlot, PitcherCard, TeamSetup } from './types';
 
@@ -347,10 +347,14 @@ describe('ground balls', () => {
     const turned = act(s, ROLL, 16);
     expect(turned.outs).toBe(2);
     expect(turned.bases).toEqual([null, null, null]);
+    expect(turned.teams.away.batting.aC.gidp).toBe(1);
+    expect(turned.teams.home.doublePlays).toBe(1);
 
     const safe = act(s, ROLL, 15);
     expect(safe.outs).toBe(1);
     expect(safe.bases).toEqual(['aC', null, null]);
+    expect(safe.teams.away.batting.aC.gidp).toBe(0);
+    expect(safe.teams.home.doublePlays).toBe(0);
   });
 
   it('adds the infielders’ total Fielding to the double-play roll', () => {
@@ -361,11 +365,12 @@ describe('ground balls', () => {
     expect(lastOf(after, 'doublePlay')).toMatchObject({ bonus: 7, total: 16, target: 15, out: true });
   });
 
-  it('skips the roll when the force is the third out', () => {
+  it('skips the roll when the force is the third out, leaving the batter on first', () => {
     let s = place(newGame(), ['a1B', null, 'a3B'], 2);
     s = swing(s, 'GB', 'aC');
     expect(s.half).toBe('bottom');
     expect(runs(s, 'away')).toBe(0);
+    expect(s.teams.away.lob).toBe(2); // The runner on third and the batter.
   });
 
   it('scores from third on a failed double play but not a completed one for out three', () => {
@@ -417,6 +422,19 @@ describe('tagging up', () => {
     const safe = act(s, ROLL, 17);
     expect(lastOf(safe, 'throw')).toMatchObject({ target: 17, total: 17, out: false });
     expect(runs(safe, 'away')).toBe(1);
+  });
+
+  it('scores a sacrifice fly, not an at-bat, when the runner scores, and a double play when he is out', () => {
+    let s = place(newGame(), [null, null, 'a3B']);
+    s = swing(s, 'FB', 'aC');
+    s = act(s, { type: 'SEND', from: [2] });
+    s = act(s, ROLL, 1); // The left fielder throws: +0 arm against Speed B's 17.
+    const scored = act(s, ROLL, 17);
+    expect(scored.teams.away.batting.aC).toMatchObject({ ab: 0, sf: 1, rbi: 1 });
+    expect(scored.teams.home.doublePlays).toBe(0);
+    const thrownOut = act(s, ROLL, 18);
+    expect(thrownOut.teams.away.batting.aC).toMatchObject({ ab: 1, sf: 0, rbi: 0 });
+    expect(thrownOut.teams.home.doublePlays).toBe(1);
   });
 
   it('can throw a tagging runner out for an out', () => {
@@ -578,11 +596,11 @@ describe('stealing', () => {
     expect(caught.bases).toEqual([null, null, null]);
   });
 
-  it('credits a stolen base in the box score only when the runner is safe', () => {
+  it('credits a stolen base when the runner is safe and a caught stealing when he is out', () => {
     let s = place(newGame(), ['a1B', null, null]);
     s = act(s, { type: 'STEAL', from: [0] });
-    expect(act(s, ROLL, 1).teams.away.batting.a1B.sb).toBe(1);
-    expect(act(s, ROLL, 20).teams.away.batting.a1B.sb).toBe(0);
+    expect(act(s, ROLL, 1).teams.away.batting.a1B).toMatchObject({ sb: 1, cs: 0 });
+    expect(act(s, ROLL, 20).teams.away.batting.a1B).toMatchObject({ sb: 0, cs: 1 });
   });
 
   it('credits both runners on a successful double steal, and only the safe one otherwise', () => {
@@ -802,6 +820,24 @@ describe('ending the game', () => {
     expect(s.phase).toEqual({ kind: 'over' });
     expect(s.winner).toBe('home');
     expect(lastOf(s, 'over').walkoff).toBe(true);
+    expect(s.teams.home.lob).toBe(1); // The batter, on first.
+  });
+
+  it('counts the runners left on base when the inning ends', () => {
+    let s = place(newGame(), ['a1B', 'a2B', null], 2);
+    s = swing(s, 'SO', 'aC');
+    expect(s.half).toBe('bottom');
+    expect(s.teams.away.lob).toBe(2);
+    expect(s.teams.home.lob).toBe(0);
+  });
+
+  it('leaves the runners behind the winning run on base after a walk-off', () => {
+    let s = inning(newGame(), 9, 'bottom', 1, 1);
+    s = { ...s, bases: ['h1B', 'h2B', 'h3B'] };
+    s = swing(s, '2B', 'hC');
+    expect(s.winner).toBe('home');
+    expect(runs(s, 'home')).toBe(2);
+    expect(s.teams.home.lob).toBe(3); // From second, from first, and the batter.
   });
 
   it('goes to extra innings on a tie', () => {
@@ -818,6 +854,147 @@ describe('ending the game', () => {
     s = { ...s, outs: 2 };
     s = swing(s, 'SO', 'hC');
     expect(s.winner).toBe('away');
+  });
+});
+
+// ---------------------------------------------------------------- pitching decisions
+
+describe('pitching decisions', () => {
+  /** A game at a half-inning with the score already up, each starter with the outs he'd have by then. */
+  function scoreAt(inning: number, half: 'top' | 'bottom', away: number, home: number, outs = 0): GameState {
+    const s = structuredClone(newGame());
+    s.inning = inning;
+    s.half = half;
+    s.outs = outs;
+    s.teams.away.runsByInning = [away, ...Array<number>(inning - 1).fill(0)];
+    s.teams.home.runsByInning = [home, ...Array<number>(half === 'top' ? inning - 2 : inning - 1).fill(0)];
+    s.teams.away.pitching.aSP1.outs = (inning - 1) * 3 + (half === 'bottom' ? outs : 0);
+    s.teams.home.pitching.hSP1.outs = (inning - 1) * 3 + (half === 'top' ? outs : 3);
+    s.phase = { kind: 'pitch' };
+    return s;
+  }
+
+  /** Skips ahead to the start of a later half-inning, score unchanged. */
+  function skipTo(state: GameState, inning: number, half: 'top' | 'bottom'): GameState {
+    const s = structuredClone(state);
+    s.inning = inning;
+    s.half = half;
+    s.outs = 0;
+    s.bases = [null, null, null];
+    const pad = (row: number[], length: number) => [...row, ...Array<number>(Math.max(0, length - row.length)).fill(0)];
+    s.teams.away.runsByInning = pad(s.teams.away.runsByInning, inning);
+    s.teams.home.runsByInning = pad(s.teams.home.runsByInning, half === 'top' ? inning - 1 : inning);
+    s.atBat = { phUsed: false, pitchingChangeUsed: false };
+    s.phase = { kind: 'pitch' };
+    return s;
+  }
+
+  function changePitcher(s: GameState, cardId: string): GameState {
+    if (s.phase.kind === 'offense') s = act(s, { type: 'PROCEED' });
+    return act(s, { type: 'CHANGE_PITCHER', cardId });
+  }
+
+  function strikeOut(s: GameState, times: number): GameState {
+    for (let i = 0; i < times; i++) s = swing(s, 'SO', currentBatterId(s));
+    return s;
+  }
+
+  function decisions(s: GameState, side: 'away' | 'home', id: string) {
+    const { w, l, sv, bs, hld } = s.teams[side].pitching[id];
+    return { w, l, sv, bs, hld };
+  }
+
+  const NONE = { w: 0, l: 0, sv: 0, bs: 0, hld: 0 };
+
+  it('gives a hold to a reliever who gets outs with the lead and hands it on', () => {
+    let s = scoreAt(8, 'bottom', 1, 0);
+    s = { ...s, goAhead: { side: 'away', pitcherId: 'aSP1', chargedTo: 'hSP1' } };
+    s.cards.aRP2 = pitcher('aRP2', { role: 'Reliever', ip: 1 });
+    s.teams.away.bullpen.push('aRP2');
+    s = changePitcher(s, 'aRP'); // Up 1 in the 8th.
+    s = strikeOut(s, 3);
+    s = strikeOut(s, 3);
+    s = changePitcher(s, 'aRP2'); // Still up 1 in the 9th.
+    s = strikeOut(s, 3);
+    expect(s.winner).toBe('away');
+    expect(decisions(s, 'away', 'aRP')).toEqual({ ...NONE, hld: 1 });
+    expect(decisions(s, 'away', 'aRP2')).toEqual({ ...NONE, sv: 1 });
+  });
+
+  it('gives the win to the pitcher of record, the loss to the one charged with the go-ahead run, and the save to the closer', () => {
+    let s = scoreAt(9, 'top', 0, 0, 2);
+    s = swing(s, 'HR', currentBatterId(s)); // Visitors up 1-0.
+    s = strikeOut(s, 1);
+    s = changePitcher(s, 'aRP'); // Comes in up 1 for the bottom of the 9th.
+    s = strikeOut(s, 3);
+    expect(s.winner).toBe('away');
+    expect(decisions(s, 'away', 'aSP1')).toEqual({ ...NONE, w: 1 });
+    expect(decisions(s, 'home', 'hSP1')).toEqual({ ...NONE, l: 1 });
+    expect(decisions(s, 'away', 'aRP')).toEqual({ ...NONE, sv: 1 });
+  });
+
+  it("gives a starter's win to the reliever who got the most outs if the starter didn't go five", () => {
+    let s = scoreAt(5, 'top', 0, 0, 2); // The visiting starter has 12 outs.
+    s.cards.aRP2 = pitcher('aRP2', { role: 'Reliever', ip: 1 });
+    s.teams.away.bullpen.push('aRP2');
+    s = swing(s, 'HR', currentBatterId(s)); // Visitors up 1-0, with their starter the pitcher of record.
+    s = strikeOut(s, 1);
+    s = changePitcher(s, 'aRP');
+    s = skipTo(s, 9, 'bottom');
+    s.teams.away.pitching.aRP.outs = 12; // He pitched the 5th through the 8th.
+    s = changePitcher(s, 'aRP2');
+    s = strikeOut(s, 3);
+    expect(s.winner).toBe('away');
+    expect(decisions(s, 'away', 'aSP1')).toEqual(NONE);
+    expect(decisions(s, 'away', 'aRP')).toEqual({ ...NONE, w: 1 });
+    expect(decisions(s, 'away', 'aRP2')).toEqual({ ...NONE, sv: 1 });
+    expect(decisions(s, 'home', 'hSP1')).toEqual({ ...NONE, l: 1 });
+  });
+
+  it('charges a blown save, and gives that reliever the win if his team goes back ahead while he is in', () => {
+    let s = scoreAt(8, 'bottom', 1, 0);
+    s = changePitcher(s, 'aRP'); // Up 1.
+    s = swing(s, 'HR', currentBatterId(s)); // Tied 1-1.
+    expect(decisions(s, 'away', 'aRP')).toEqual({ ...NONE, bs: 1 });
+    s = strikeOut(s, 3);
+    s = swing(s, 'HR', currentBatterId(s)); // Visitors up 2-1 in the 9th.
+    s = strikeOut(s, 3);
+    s = strikeOut(s, 3);
+    expect(s.winner).toBe('away');
+    expect(decisions(s, 'away', 'aRP')).toEqual({ ...NONE, w: 1, bs: 1 });
+    expect(decisions(s, 'away', 'aSP1')).toEqual(NONE);
+    expect(decisions(s, 'home', 'hSP1')).toEqual({ ...NONE, l: 1 });
+  });
+
+  it('saves a one-out finish if the tying run was on deck when he came in, but not with a bigger lead', () => {
+    const finish = (away: number) => {
+      let s = place(scoreAt(9, 'bottom', away, 1, 2), ['hLF', 'hCF', null], 2);
+      s = { ...s, goAhead: { side: 'away', pitcherId: 'aSP1', chargedTo: 'hSP1' } };
+      s = changePitcher(s, 'aRP');
+      s = strikeOut(s, 1);
+      expect(s.winner).toBe('away');
+      return s.teams.away.pitching.aRP.sv;
+    };
+    expect(finish(5)).toBe(1); // Up 4 with two on: the tying run is on deck.
+    expect(finish(6)).toBe(0); // Up 5: it's in the hole.
+  });
+
+  it('charges the blown save to the reliever even when the tying run was inherited', () => {
+    let s = place(scoreAt(8, 'bottom', 1, 0, 1), [null, 'hLF', null], 1);
+    s = changePitcher(s, 'aRP');
+    s = swing(s, '2B', currentBatterId(s));
+    if (s.phase.kind === 'send') s = act(s, { type: 'SEND', from: [] });
+    expect(runs(s, 'home')).toBe(1);
+    expect(s.teams.away.pitching.aSP1.r).toBe(1);
+    expect(s.teams.away.pitching.aRP).toMatchObject({ r: 0, bs: 1 });
+  });
+
+  it('charges no blown save to a reliever who came in up 4 with the bases empty', () => {
+    let s = scoreAt(8, 'bottom', 4, 0);
+    s = changePitcher(s, 'aRP');
+    for (let i = 0; i < 4; i++) s = swing(s, 'HR', currentBatterId(s));
+    expect(runs(s, 'home')).toBe(4);
+    expect(s.teams.away.pitching.aRP.bs).toBe(0);
   });
 });
 

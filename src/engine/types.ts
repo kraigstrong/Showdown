@@ -83,6 +83,11 @@ export interface BatterLine {
   bb: number;
   so: number;
   sb: number;
+  cs: number;
+  /** Sacrifice flies, which aren't at-bats. */
+  sf: number;
+  /** Grounded into a double play. */
+  gidp: number;
 }
 
 export interface PitcherLine {
@@ -93,6 +98,20 @@ export interface PitcherLine {
   bb: number;
   so: number;
   hr: number;
+  /** Decisions, each 0 or 1. All but the blown save are handed out when the game ends. */
+  w: number;
+  l: number;
+  sv: number;
+  bs: number;
+  hld: number;
+}
+
+/** How a reliever found the game when he came in, which decides his save chances. */
+export interface ReliefEntry {
+  /** His team's lead, negative if behind. */
+  lead: number;
+  /** The tying run was on base, at bat or on deck. */
+  tyingRunUp: boolean;
 }
 
 export interface TeamState {
@@ -111,8 +130,13 @@ export interface TeamState {
   pitchersUsed: string[];
   /** Hitters who have appeared, in order, for the box score. */
   battersUsed: string[];
+  reliefEntries: Record<string, ReliefEntry>;
   runsByInning: number[];
   hits: number;
+  /** Runners left on base at the end of the team's innings. */
+  lob: number;
+  /** Double plays the team turned in the field. */
+  doublePlays: number;
 }
 
 /** A base as an index: 0 is first, 1 is second, 2 is third, 3 is home. */
@@ -192,6 +216,12 @@ export interface GameState {
    * they score, the run is his, not the reliever's. Cleared as they leave the bases.
    */
   inheritedRunners: Record<string, string>;
+  /**
+   * The last run that broke a tie: the pitcher of record for the team that went
+   * ahead, and the pitcher the run was charged to. If that lead holds, they get
+   * the win and the loss.
+   */
+  goAhead: { side: Side; pitcherId: string; chargedTo: string } | null;
   log: GameEvent[];
   winner: Side | null;
 }
