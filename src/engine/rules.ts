@@ -91,11 +91,19 @@ export function fatigueOf(card: PitcherCard, line: Pick<PitcherLine, 'outs'>): n
   return pastIp < 0 ? 0 : Math.floor(pastIp / 3) + 1;
 }
 
-/** The chance a d20 plus the bonus beats the target. Ties go to the runner. */
+/** The chance a d20 plus the bonus beats the target. Ties go to the runner: steals and double plays. */
 export function chanceToBeat(bonus: number, target: number): number {
   let wins = 0;
   for (let roll = 1; roll <= 20; roll++) if (roll + bonus > target) wins++;
   return wins / 20;
+}
+
+/**
+ * House rule for a runner trying for an extra base, on a hit or tagging up: the
+ * chance a d20 plus the bonus ties or beats the target. Ties go to the defense.
+ */
+export function chanceToMatch(bonus: number, target: number): number {
+  return chanceToBeat(bonus, target - 1);
 }
 
 export function speedLetter(speed: number): string {
@@ -106,7 +114,7 @@ export function speedLetter(speed: number): string {
 
 /**
  * House rule for a runner heading home on a hit or a fly ball: the one outfielder
- * who throws must beat this, by Speed letter, instead of Speed + 5.
+ * who throws must match or beat this, by Speed letter, instead of Speed + 5.
  */
 export const HOME_THROW_TARGET: Record<string, number> = { A: 20, B: 17, C: 14 };
 

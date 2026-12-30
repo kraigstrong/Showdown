@@ -1,7 +1,7 @@
 // The rules of the game as pure functions: state and action in, new state out.
 // Dice live here too, so a future server can own the rolls and the state, and
 // the screens only ever send actions and show results.
-import { chanceToBeat, fatigueOf, FIELD_SLOTS, fieldingAt, homeThrowTarget, INFIELD, OUTFIELD, resultForRoll } from './rules';
+import { chanceToBeat, chanceToMatch, fatigueOf, FIELD_SLOTS, fieldingAt, homeThrowTarget, INFIELD, OUTFIELD, resultForRoll } from './rules';
 import type {
   Action,
   Attempt,
@@ -121,8 +121,9 @@ function armAt(s: GameState, side: Side, slot: OutfieldSlot): number {
 }
 
 /**
- * The numbers behind a throw: the defense rolls d20 + bonus and must beat the
- * target. House rules: no extra +5 for two outs; on a throw home, one outfielder's
+ * The numbers behind a throw: the defense rolls d20 + bonus against the target.
+ * A steal needs to beat it; a throw from the outfield gets the runner on a tie too
+ * (house rule). Also house rules: no extra +5 for two outs; on a throw home, one outfielder's
  * arm against 20/17/14 by Speed letter. Before that outfielder is rolled for, the
  * bonus and chance are the average of the two who might throw.
  */
@@ -143,10 +144,10 @@ export function throwNumbers(
     const slots = fielder ? [fielder] : homeThrowFielders(s);
     const arms = slots.map((slot) => armAt(s, defense, slot));
     const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
-    return { bonus: average(arms), target, outChance: average(arms.map((arm) => chanceToBeat(arm, target))) };
+    return { bonus: average(arms), target, outChance: average(arms.map((arm) => chanceToMatch(arm, target))) };
   }
   const bonus = outfieldTotal(s, defense);
-  return { bonus, target: speed, outChance: chanceToBeat(bonus, speed) };
+  return { bonus, target: speed, outChance: chanceToMatch(bonus, speed) };
 }
 
 export function doublePlayNumbers(s: GameState): { bonus: number; target: number; outChance: number } {
@@ -439,7 +440,8 @@ function isOver(s: GameState): boolean {
   return s.phase.kind === 'over';
 }
 
-function scoreRun(s: GameState, runnerId: string, creditBatter: boolean) {
+/** A home run passes `endsGame` false so everyone on it scores before the walk-off is called. */
+function scoreRun(s: GameState, runnerId: string, creditBatter: boolean, endsGame = true) {
   // Once the winning run is in, runners behind him stop where they are: left on base, not scored.
   if (isOver(s)) {
     s.teams[offenseSide(s)].lob += 1;
@@ -458,7 +460,7 @@ function scoreRun(s: GameState, runnerId: string, creditBatter: boolean) {
   if (lead === 1) s.goAhead = { side, pitcherId: team.pitcherId as string, chargedTo };
   if (lead === 0) chargeBlownSave(s);
   s.log.push({ t: 'run', runnerId, side });
-  checkWalkoff(s);
+  if (endsGame) checkWalkoff(s);
 }
 
 function recordOut(s: GameState) {
@@ -537,9 +539,10 @@ function moveRunners(s: GameState, batterId: string, bases: number) {
   for (const [runner, from] of runners) {
     if (!runner) continue;
     const to = from + bases;
-    if (to >= HOME) scoreRun(s, runner, true);
+    if (to >= HOME) scoreRun(s, runner, true, bases !== 4);
     else s.bases[to] = runner;
   }
+  // The batter's own run is the last one on a homer, so a walk-off counts them all.
   if (bases === 4) scoreRun(s, batterId, true);
   else s.bases[bases - 1] = batterId;
 }
@@ -666,7 +669,8 @@ function resolveThrow(s: GameState, phase: Extract<Phase, { kind: 'throw' }>) {
   const { bonus, target } = throwNumbers(s, phase.play, targetAttempt, phase.fielder);
   const roll = rollD20(s);
   const total = roll + bonus;
-  const out = total > target;
+  // Ties go to the runner on a steal, and to the defense on a throw from the outfield.
+  const out = phase.play === 'steal' ? total > target : total >= target;
   s.log.push({
     t: 'throw',
     play: phase.play,

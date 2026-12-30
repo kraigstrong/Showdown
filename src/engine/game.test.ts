@@ -412,15 +412,18 @@ describe('tagging up', () => {
     expect(s.bases).toEqual(['a1B', null, null]);
   });
 
-  it('sends a tagging runner home under the throw-home rule, ties to the runner', () => {
+  it('sends a tagging runner home under the throw-home rule, ties to the defense', () => {
     let s = place(newGame(), [null, null, 'a3B']);
     s = swing(s, 'FB', 'aC');
     s = act(s, { type: 'SEND', from: [2] });
     expect(s.phase.kind).toBe('throw');
-    // Roll for the thrower (left fielder, +0 arm), then Speed B needs 17: a tie is safe.
+    // Roll for the thrower (left fielder, +0 arm), then Speed B is 17: a tie is out.
     s = act(s, ROLL, 1);
-    const safe = act(s, ROLL, 17);
-    expect(lastOf(safe, 'throw')).toMatchObject({ target: 17, total: 17, out: false });
+    const tie = act(s, ROLL, 17);
+    expect(lastOf(tie, 'throw')).toMatchObject({ target: 17, total: 17, out: true });
+    expect(runs(tie, 'away')).toBe(0);
+    const safe = act(s, ROLL, 16);
+    expect(lastOf(safe, 'throw')).toMatchObject({ total: 16, out: false });
     expect(runs(safe, 'away')).toBe(1);
   });
 
@@ -429,10 +432,10 @@ describe('tagging up', () => {
     s = swing(s, 'FB', 'aC');
     s = act(s, { type: 'SEND', from: [2] });
     s = act(s, ROLL, 1); // The left fielder throws: +0 arm against Speed B's 17.
-    const scored = act(s, ROLL, 17);
+    const scored = act(s, ROLL, 16);
     expect(scored.teams.away.batting.aC).toMatchObject({ ab: 0, sf: 1, rbi: 1 });
     expect(scored.teams.home.doublePlays).toBe(0);
-    const thrownOut = act(s, ROLL, 18);
+    const thrownOut = act(s, ROLL, 17);
     expect(thrownOut.teams.away.batting.aC).toMatchObject({ ab: 1, sf: 0, rbi: 0 });
     expect(thrownOut.teams.home.doublePlays).toBe(1);
   });
@@ -514,23 +517,34 @@ describe('extra bases on hits', () => {
       expect(act(s, ROLL, 11).phase).toMatchObject({ kind: 'throw', fielder: 'CF' });
     });
 
-    it("throws with that one outfielder's arm, ties to the runner", () => {
+    it("throws with that one outfielder's arm, ties to the defense", () => {
       const toLeft = act(sendHome('R'), ROLL, 3);
       // LF arm +2 against Speed B's 17.
       const tie = act(toLeft, ROLL, 15);
-      expect(lastOf(tie, 'throw')).toMatchObject({ bonus: 2, total: 17, target: 17, out: false, fielderId: 'hLF' });
-      expect(runs(tie, 'away')).toBe(1);
-      const thrownOut = act(toLeft, ROLL, 16);
-      expect(lastOf(thrownOut, 'throw')).toMatchObject({ total: 18, out: true });
-      expect(runs(thrownOut, 'away')).toBe(0);
-      expect(thrownOut.outs).toBe(1);
+      expect(lastOf(tie, 'throw')).toMatchObject({ bonus: 2, total: 17, target: 17, out: true, fielderId: 'hLF' });
+      expect(runs(tie, 'away')).toBe(0);
+      expect(tie.outs).toBe(1);
+      const safe = act(toLeft, ROLL, 14);
+      expect(lastOf(safe, 'throw')).toMatchObject({ total: 16, out: false });
+      expect(runs(safe, 'away')).toBe(1);
+    });
+
+    it('gives a +0 arm a 5% chance at a Speed A runner: a 20 gets him', () => {
+      let s = newGame({ away: { '2B': { speed: 20 } } });
+      s = place(s, [null, 'a2B', null]);
+      s = swing(s, '1B', 'aC');
+      s = act(act(s, { type: 'SEND', from: [2] }), ROLL, 1);
+      if (s.phase.kind !== 'throw') throw new Error('expected a throw');
+      expect(throwNumbers(s, 'hit', s.phase.attempts[0], 'LF')).toMatchObject({ bonus: 0, target: 20, outChance: 0.05 });
+      expect(lastOf(act(s, ROLL, 20), 'throw').out).toBe(true);
+      expect(lastOf(act(s, ROLL, 19), 'throw').out).toBe(false);
     });
 
     it('shows the odds before the send as the average of the two possible throwers', () => {
       const s = sendHome('R');
       if (s.phase.kind !== 'throw') throw new Error('expected a throw');
-      // LF +2 needs 16+ (25%), CF +4 needs 14+ (35%).
-      expect(throwNumbers(s, 'hit', s.phase.attempts[0]).outChance).toBeCloseTo(0.3);
+      // LF +2 needs 15+ (30%), CF +4 needs 13+ (40%).
+      expect(throwNumbers(s, 'hit', s.phase.attempts[0]).outChance).toBeCloseTo(0.35);
     });
 
     it('uses the same rule for a runner tagging up from third', () => {
@@ -542,7 +556,7 @@ describe('extra bases on hits', () => {
       expect(s.phase).toMatchObject({ kind: 'throw', play: 'fly' });
       s = act(s, ROLL, 20);
       expect(s.phase).toMatchObject({ fielder: 'CF' });
-      expect(lastOf(act(s, ROLL, 13), 'throw')).toMatchObject({ bonus: 4, total: 17, target: 17, out: false });
+      expect(lastOf(act(s, ROLL, 13), 'throw')).toMatchObject({ bonus: 4, total: 17, target: 17, out: true });
     });
 
     it('leaves other extra bases on the whole outfield against Speed', () => {
@@ -553,7 +567,8 @@ describe('extra bases on hits', () => {
       if (s.phase.kind !== 'throw') throw new Error('expected a throw');
       expect(throwNumbers(s, 'hit', s.phase.attempts[0])).toMatchObject({ bonus: 7, target: 15 });
       expect(getPrompt(s)?.actions).toEqual([ROLL]);
-      expect(lastOf(act(s, ROLL, 9), 'throw')).toMatchObject({ total: 16, out: true });
+      expect(lastOf(act(s, ROLL, 8), 'throw')).toMatchObject({ total: 15, out: true });
+      expect(lastOf(act(s, ROLL, 7), 'throw')).toMatchObject({ total: 14, out: false });
     });
   });
 
@@ -838,6 +853,22 @@ describe('ending the game', () => {
     expect(s.winner).toBe('home');
     expect(runs(s, 'home')).toBe(2);
     expect(s.teams.home.lob).toBe(3); // From second, from first, and the batter.
+  });
+
+  it('counts every run on a walk-off homer', () => {
+    let s = inning(newGame(), 10, 'bottom', 5, 5);
+    s = { ...s, bases: ['h1B', null, 'h3B'] };
+    s = swing(s, 'HR', 'hC');
+    expect(s.phase).toEqual({ kind: 'over' });
+    expect(s.winner).toBe('home');
+    expect(runs(s, 'home')).toBe(8);
+    expect(s.teams.home.batting.hC).toMatchObject({ hr: 1, r: 1, rbi: 3 });
+    expect(s.teams.home.batting.h1B.r).toBe(1);
+    expect(s.teams.away.pitching[s.teams.away.pitcherId as string].r).toBe(3);
+    expect(s.teams.home.lob).toBe(0);
+    // The game ends once, after the last run is in.
+    expect(s.log.filter((e) => e.t === 'over')).toHaveLength(1);
+    expect(s.log.at(-1)).toMatchObject({ t: 'over', walkoff: true });
   });
 
   it('goes to extra innings on a tie', () => {

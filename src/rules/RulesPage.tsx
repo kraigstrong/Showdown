@@ -183,13 +183,18 @@ export function RulesPage() {
           </p>
           <p>
             If you send more than one runner, the defense picks one to throw at, and the others make it. A run scored by
-            the lead runner counts even if the trail runner is thrown out for the third out. Ties always go to the
-            runner.
+            the lead runner counts even if the trail runner is thrown out for the third out.
           </p>
           <p>
             <strong>To second or third:</strong> the defense rolls and adds all three outfielders' Fielding. If the
-            total beats the runner's Speed, he's out.
+            total ties or beats the runner's Speed, he's out.
           </p>
+          <House title="Ties go to the defense" book="ties go to the runner, so the throw has to beat his number.">
+            <p>
+              A throw that ties the runner's number gets him, on a hit or a fly ball, at any base. Steals and double plays
+              still have to beat his Speed.
+            </p>
+          </House>
           <House title="No bonus for two outs" book="add +5 to the runner's target if there were 2 outs before the swing.">
             <p>The number of outs doesn't change the throw.</p>
           </House>
@@ -205,7 +210,7 @@ export function RulesPage() {
                 bats from the other side of the pitcher.
               </li>
               <li>
-                That outfielder rolls and adds his own arm (his Fielding). He has to beat {homeTargets} for a runner with
+                That outfielder rolls and adds his own arm (his Fielding). He needs at least {homeTargets} for a runner with
                 Speed A, B or C.
               </li>
             </ol>
@@ -336,7 +341,8 @@ export function RulesPage() {
         <Section id="winning">
           <p>
             Nine innings. If the home team is ahead after the top of the 9th, it doesn't bat. If the home team takes the
-            lead in the bottom of the 9th or later, the game ends right there. If it's tied after 9, keep playing full
+            lead in the bottom of the 9th or later, the game ends right there. On a home run, everyone on base and the
+            batter score first, so they all count. If it's tied after 9, keep playing full
             innings until someone is ahead at the end of one.
           </p>
           <p>The box score is kept the way baseball's official scorers keep it:</p>
