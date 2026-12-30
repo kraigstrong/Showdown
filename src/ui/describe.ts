@@ -152,13 +152,14 @@ export function promptDetail(s: GameState): string | null {
       if (isHomeThrow(phase.play, attempt)) {
         if (!phase.fielder) {
           const [corner, center] = homeThrowFielders(s).map((slot) => `${nameOf(s, fielderAt(s, defenseSide(s), slot))} (${slot})`);
-          return `1–10 ${corner}, 11–20 ${center}. Then he rolls + his arm and must beat ${target} (${percent(outChance)} out).`;
+          return `1–10 ${corner}, 11–20 ${center}. Then he rolls + his arm and needs ${target} or more (${percent(outChance)} out).`;
         }
         const thrower = nameOf(s, fielderAt(s, defenseSide(s), phase.fielder));
-        return `Roll + ${thrower}'s arm ${bonus}. Beat ${target} to get him (${percent(outChance)}).`;
+        return `Roll + ${thrower}'s arm ${bonus}. ${target} or more gets him (${percent(outChance)}).`;
       }
       const label = phase.play === 'steal' ? 'catcher' : 'outfield';
-      return `Roll + ${label} ${bonus}. Beat ${target} to get him (${percent(outChance)}).`;
+      const needs = phase.play === 'steal' ? `Beat ${target} to get him` : `${target} or more gets him`;
+      return `Roll + ${label} ${bonus}. ${needs} (${percent(outChance)}).`;
     }
     default:
       return null;

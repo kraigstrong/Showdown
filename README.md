@@ -31,6 +31,7 @@ These follow the official Advanced game, based on the 2004 rulebook, with this g
 - A pitcher loses 1 per inning past his IP, on every pitch.
 - Runners can steal second or third before any pitch, with no strategy card needed. The defense
   rolls d20 + catcher's Arm (+5 for third) and gets him if the total beats his Speed.
+- On extra bases and tag-ups, the outfield's throw gets the runner if it ties or beats his number.
 - Designated hitters are always in use.
 - Real teams play with their own cards, so the 5,000-point cap only applies to teams you build.
 - Bench players can't enter before the 7th inning (the bottom of the 6th for the home team).
